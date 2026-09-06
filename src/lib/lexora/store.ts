@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import type { StreakState, TestResult, UserWord, WordData, WordStatus } from "./types";
 import { todayKey } from "./types";
 
@@ -42,8 +43,8 @@ function writeGuest(state: GuestState): void {
 }
 
 /** Plain-JSON view of a word, accepted by the database client. */
-function toJson(word: WordData): Record<string, unknown> {
-  return { ...word } as Record<string, unknown>;
+function toJson(word: WordData): Json {
+  return { ...word } as unknown as Json;
 }
 
 /** Spaced repetition intervals in days per stage. */
