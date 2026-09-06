@@ -101,7 +101,7 @@ function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [store, day, session]);
+  }, [store, day, yesterdayDay, session]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -324,6 +324,59 @@ function HomePage() {
       ) : (
         <NeedsKeyNotice />
       )}
+
+      {yesterdayWord && yesterdayExisting?.status === "learned" && (
+        <section className="card-surface animate-rise mt-6 flex items-center justify-between gap-3 px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                📖 Palabra de ayer
+              </p>
+              <p className="truncate font-display text-base font-bold">
+                {yesterdayWord.word}
+                <span className="ml-2 text-xs font-medium text-muted-foreground">
+                  {yesterdayWord.level}
+                </span>
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 rounded-xl"
+            onClick={() => setReviewOpen(true)}
+          >
+            Repasar
+          </Button>
+        </section>
+      )}
+
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto p-0">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Repasar palabra de ayer</DialogTitle>
+          </DialogHeader>
+          {yesterdayWord && (
+            <WordCard
+              word={yesterdayWord}
+              status={yesterdayExisting?.status ?? "learned"}
+              favorite={yesterdayExisting?.favorite ?? false}
+              onToggleFavorite={
+                yesterdayExisting
+                  ? async () => {
+                      await store.toggleFavorite(yesterdayWord.word);
+                      const list = await store.listWords();
+                      setWords(list);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
