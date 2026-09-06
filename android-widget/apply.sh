@@ -20,6 +20,7 @@ mkdir -p "$JAVA_DIR" "$RES_DIR/layout" "$RES_DIR/xml" "$RES_DIR/drawable" "$RES_
 cp "$WIDGET_DIR/LexoraWidgetProvider.java" "$JAVA_DIR/LexoraWidgetProvider.java"
 cp "$WIDGET_DIR/LexoraWidgetService.java" "$JAVA_DIR/LexoraWidgetService.java"
 cp "$WIDGET_DIR/MainActivity.java" "$JAVA_DIR/MainActivity.java"
+cp "$WIDGET_DIR/LexoraWidgetPlugin.java" "$JAVA_DIR/LexoraWidgetPlugin.java"
 cp "$WIDGET_DIR/res/layout/"*.xml "$RES_DIR/layout/"
 cp "$WIDGET_DIR/res/xml/"*.xml "$RES_DIR/xml/"
 cp "$WIDGET_DIR/res/drawable/"*.xml "$RES_DIR/drawable/"

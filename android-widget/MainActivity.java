@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
             registerPlugin(com.capacitorjs.plugins.localnotifications.LocalNotificationsPlugin.class);
             registerPlugin(com.capacitorjs.plugins.preferences.PreferencesPlugin.class);
             registerPlugin(com.capacitorjs.plugins.splashscreen.SplashScreenPlugin.class);
+            registerPlugin(com.lexora.app.LexoraWidgetPlugin.class);
         } catch (Throwable ignored) {
             // plugins fall back to Capacitor auto-registration
         }

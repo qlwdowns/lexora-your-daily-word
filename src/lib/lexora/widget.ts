@@ -34,3 +34,39 @@ export async function publishWidgetWord(word: WordData): Promise<void> {
     /* widget stays with its previous content */
   }
 }
+
+interface LexoraWidgetPlugin {
+  isPinSupported: () => Promise<{ supported: boolean }>;
+  requestPin: () => Promise<{ requested: boolean }>;
+}
+
+function widgetPlugin(): LexoraWidgetPlugin | undefined {
+  if (typeof window === "undefined") return undefined;
+  const cap = window as unknown as { Capacitor?: { Plugins?: Record<string, unknown> } };
+  return cap.Capacitor?.Plugins?.["LexoraWidget"] as LexoraWidgetPlugin | undefined;
+}
+
+/** True when Android can pin the widget with a single tap. */
+export async function canPinWidget(): Promise<boolean> {
+  if (!isNativePlatform()) return false;
+  const plugin = widgetPlugin();
+  if (!plugin) return false;
+  try {
+    const { supported } = await plugin.isPinSupported();
+    return Boolean(supported);
+  } catch {
+    return false;
+  }
+}
+
+/** Asks Android to add the Lexora widget to the home screen. */
+export async function pinWidget(): Promise<boolean> {
+  const plugin = widgetPlugin();
+  if (!plugin) return false;
+  try {
+    const { requested } = await plugin.requestPin();
+    return Boolean(requested);
+  } catch {
+    return false;
+  }
+}
