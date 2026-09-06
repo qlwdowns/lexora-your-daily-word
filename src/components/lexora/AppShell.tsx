@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/mis-palabras", label: "Mis palabras", icon: BookMarked },
+  { to: "/mis-palabras", label: "Palabras", icon: BookMarked },
+  { to: "/favoritas", label: "Favoritas", icon: Heart },
   { to: "/repasar", label: "Repasar", icon: RotateCcw },
   { to: "/progreso", label: "Progreso", icon: BarChart3 },
   { to: "/ajustes", label: "Ajustes", icon: Settings },
