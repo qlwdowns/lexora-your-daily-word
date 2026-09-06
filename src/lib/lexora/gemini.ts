@@ -49,11 +49,9 @@ meaning_es, definition_en, example_en, example_es, synonyms (array of strings),
 common_collocations (array of strings), why_useful, difficulty (integer 1-10).
 meaning_es, example_es and nothing else must be in Spanish.`;
 
-async function callGemini(apiKey: string, prompt: string): Promise<string> {
-  if (!apiKey) throw new GeminiError("missing_key", "No hay API key de Gemini configurada.");
-  let res: Response;
+async function requestModel(apiKey: string, model: string, prompt: string): Promise<Response> {
   try {
-    res = await fetch(ENDPOINT(MODEL), {
+    return await fetch(ENDPOINT(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
@@ -63,6 +61,28 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
     });
   } catch {
     throw new GeminiError("network", "No se pudo conectar con Gemini. Revisa tu conexión.");
+  }
+}
+
+async function callGemini(apiKey: string, prompt: string): Promise<string> {
+  if (!apiKey) throw new GeminiError("missing_key", "No hay API key de Gemini configurada.");
+
+  const candidates = preferredModel ? [preferredModel, ...MODELS] : MODELS;
+  let res: Response | null = null;
+  let used = "";
+  for (const model of candidates) {
+    const attempt = await requestModel(apiKey, model, prompt);
+    if (attempt.status === 404) continue; // model not available for this key
+    res = attempt;
+    used = model;
+    break;
+  }
+
+  if (!res) {
+    throw new GeminiError(
+      "network",
+      "Tu clave no tiene acceso a los modelos de Gemini disponibles. Crea una clave nueva en Google AI Studio.",
+    );
   }
 
   if (!res.ok) {
@@ -74,6 +94,8 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
     }
     throw new GeminiError("network", `Gemini respondió con un error (${res.status}).`);
   }
+
+  preferredModel = used;
 
   const json = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
