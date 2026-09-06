@@ -23,6 +23,7 @@ cp "$WIDGET_DIR/MainActivity.java" "$JAVA_DIR/MainActivity.java"
 cp "$WIDGET_DIR/LexoraWidgetPlugin.java" "$JAVA_DIR/LexoraWidgetPlugin.java"
 cp "$WIDGET_DIR/res/layout/"*.xml "$RES_DIR/layout/"
 cp "$WIDGET_DIR/res/xml/"*.xml "$RES_DIR/xml/"
+rm -f "$RES_DIR/drawable/splash.xml"  # avoid duplicate with Capacitor splash.png
 cp "$WIDGET_DIR/res/drawable/"*.xml "$RES_DIR/drawable/"
 cp "$WIDGET_DIR/res/values/"*.xml "$RES_DIR/values/"
 
@@ -77,7 +78,7 @@ path = sys.argv[1]
 with open(path, encoding="utf-8") as handle:
     styles = handle.read()
 
-injection = '        <item name="android:windowBackground">@drawable/splash</item>\n'
+injection = '        <item name="android:windowBackground">@drawable/lexora_splash</item>\n'
 styles = re.sub(r"(<style name=\"AppTheme\.NoActionBar\"[^>]*>\n)", r"\1" + injection, styles, count=1)
 styles = re.sub(r"(<style name=\"AppTheme\"[^>]*>\n)", r"\1" + injection, styles, count=1)
 
