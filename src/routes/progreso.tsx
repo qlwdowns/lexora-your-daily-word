@@ -98,11 +98,12 @@ function ProgressPage() {
 
   const learned = words.filter((w) => w.status === "learned");
   const known = words.filter((w) => w.status === "known");
-  const levelData = (["B1", "B2", "C1"] as const).map((level, i) => ({
+  const levelData = ALL_LEVELS.map((level, i) => ({
     level,
     total: words.filter((w) => w.level === level).length,
-    fill: `var(--color-chart-${i + 1})`,
+    fill: `var(--color-chart-${(i % 5) + 1})`,
   }));
+  const rank = rankProgress(learned.length, tests.length);
   const average =
     tests.length > 0
       ? Math.round(
