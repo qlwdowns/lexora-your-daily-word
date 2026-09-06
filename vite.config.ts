@@ -6,10 +6,17 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// CAPACITOR=1 builds the bundle used by the Android app: single-page mode so the
+// APK gets a real static index.html shell instead of relying on a server.
+const isCapacitor = process.env["CAPACITOR"] === "1";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(isCapacitor
+      ? { spa: { enabled: true, prerender: { enabled: true, outputPath: "/index.html" } } }
+      : {}),
   },
 });

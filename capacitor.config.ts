@@ -13,13 +13,11 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 800,
+      launchShowDuration: 600,
       backgroundColor: "#0d1b26",
-      androidSplashResourceName: "splash",
       showSpinner: false,
     },
     LocalNotifications: {
-      smallIcon: "ic_stat_icon",
       iconColor: "#2fa39a",
     },
   },

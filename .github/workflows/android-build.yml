@@ -27,51 +27,22 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web bundle
+      - name: Build web bundle for Capacitor (single-page shell)
         run: npm run build
         env:
+          CAPACITOR: "1"
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
-      - name: Prepare TanStack Start client bundle for Capacitor
+      - name: Verify static entry document
         run: |
           set -e
-          if [ ! -d dist/client ]; then
-            echo "dist/client missing — checking alternative output folders"
-            if [ -d .output/public ]; then
-              mkdir -p dist/client
-              cp -r .output/public/. dist/client/
-            else
-              echo "No client bundle found" >&2
-              exit 1
-            fi
-          fi
-          # Capacitor needs a static entry document.
           if [ ! -f dist/client/index.html ]; then
-            if [ -f dist/client/index.ssr.html ]; then
-              cp dist/client/index.ssr.html dist/client/index.html
-            else
-              cat > dist/client/index.html <<'HTML'
-          <!doctype html>
-          <html lang="es">
-            <head>
-              <meta charset="utf-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-              <title>Lexora</title>
-              <link rel="manifest" href="/manifest.webmanifest" />
-              <style>
-                html,body{margin:0;background:#0d1b26;color:#eaf6f7;font-family:system-ui,sans-serif}
-              </style>
-            </head>
-            <body>
-              <div id="root"></div>
-              <script type="module" src="/_build/assets/client.js"></script>
-            </body>
-          </html>
-          HTML
-            fi
+            echo "dist/client/index.html was not generated — Capacitor needs it" >&2
+            exit 1
           fi
           ls -la dist/client | head -20
+
 
       - name: Add Android platform
         run: npx cap add android || echo "android platform already present"

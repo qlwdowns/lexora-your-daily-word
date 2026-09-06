@@ -6,15 +6,13 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Register plugins before the bridge starts. Wrapped in try/catch so a
-        // missing plugin can never prevent Lexora from launching.
+        // Only the local widget plugin is registered manually; every npm Capacitor
+        // plugin is auto-registered by the generated capacitor.plugins.json, so
+        // registering them again here could abort startup.
         try {
-            registerPlugin(com.capacitorjs.plugins.localnotifications.LocalNotificationsPlugin.class);
-            registerPlugin(com.capacitorjs.plugins.preferences.PreferencesPlugin.class);
-            registerPlugin(com.capacitorjs.plugins.splashscreen.SplashScreenPlugin.class);
-            registerPlugin(com.lexora.app.LexoraWidgetPlugin.class);
+            registerPlugin(LexoraWidgetPlugin.class);
         } catch (Throwable ignored) {
-            // plugins fall back to Capacitor auto-registration
+            // widget pinning is optional; never block launch
         }
         super.onCreate(savedInstanceState);
     }
