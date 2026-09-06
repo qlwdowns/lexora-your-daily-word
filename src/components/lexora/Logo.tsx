@@ -1,6 +1,6 @@
 export function LexoraMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Lex★ra">
+    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Lexora">
       <defs>
         <linearGradient id="lexora-mark" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="var(--color-primary)" />
@@ -37,7 +37,7 @@ export function LexoraLogo({ compact = false }: { compact?: boolean }) {
       <LexoraMark className="h-9 w-9" />
       {!compact && (
         <div className="leading-none">
-          <p className="font-display text-lg font-bold tracking-tight text-foreground">LEX★RA</p>
+          <p className="font-display text-lg font-bold tracking-tight text-foreground">LEXORA</p>
           <p className="text-[11px] text-muted-foreground">Tu palabra. Cada día.</p>
         </div>
       )}

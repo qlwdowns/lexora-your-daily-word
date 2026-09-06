@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.lexora.app",
-  appName: "Lex★ra",
+  appName: "Lex★",
   webDir: "dist/client",
   android: {
     backgroundColor: "#0d1b26",

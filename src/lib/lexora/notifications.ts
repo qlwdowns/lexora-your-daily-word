@@ -46,7 +46,7 @@ export async function scheduleDailyReminder(time: string): Promise<boolean> {
       await local.createChannel?.({
         id: CHANNEL_ID,
         name: "Palabra del día",
-        description: "Tu recordatorio diario de Lex★ra",
+        description: "Tu recordatorio diario de Lexora",
         importance: 4,
         visibility: 1,
         vibration: true,
@@ -60,7 +60,7 @@ export async function scheduleDailyReminder(time: string): Promise<boolean> {
       notifications: [
         {
           id: REMINDER_ID,
-          title: widget ? `Lex★ra · ${widget.word}` : "Lex★ra · tu palabra de hoy",
+          title: widget ? `Lexora · ${widget.word}` : "Lexora · tu palabra de hoy",
           body: widget
             ? `${widget.word} — ${widget.meaning_es}. Ábrela y suma un día a tu racha.`
             : "Una palabra nueva te espera. Ábrela y suma un día a tu racha.",

@@ -14,16 +14,16 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/mis-palabras")({
   head: () => ({
     meta: [
-      { title: "Mis palabras — Lex★ra" },
+      { title: "Mis palabras — Lexora" },
       {
         name: "description",
         content:
-          "Tu historial de vocabulario en Lex★ra: busca, filtra por nivel y marca favoritas.",
+          "Tu historial de vocabulario en Lexora: busca, filtra por nivel y marca favoritas.",
       },
-      { property: "og:title", content: "Mis palabras — Lex★ra" },
+      { property: "og:title", content: "Mis palabras — Lexora" },
       {
         property: "og:description",
-        content: "Busca, filtra y repasa todas las palabras que has aprendido con Lex★ra.",
+        content: "Busca, filtra y repasa todas las palabras que has aprendido con Lexora.",
       },
     ],
   }),

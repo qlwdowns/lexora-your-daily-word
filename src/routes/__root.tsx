@@ -77,11 +77,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Lex★ra — Una palabra de inglés cada día" },
+      { title: "Lexora — Una palabra de inglés cada día" },
       {
         name: "description",
         content:
-          "Lex★ra te enseña una palabra útil de inglés al día, con audio, repaso espaciado y retos de fin de semana.",
+          "Lexora te enseña una palabra útil de inglés al día, con audio, repaso espaciado y retos de fin de semana.",
       },
       { name: "theme-color", content: "#0d1b26" },
       { property: "og:type", content: "website" },

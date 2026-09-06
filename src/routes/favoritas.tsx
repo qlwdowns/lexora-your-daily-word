@@ -13,13 +13,13 @@ import type { UserWord } from "@/lib/lexora/types";
 export const Route = createFileRoute("/favoritas")({
   head: () => ({
     meta: [
-      { title: "Favoritas — Lex★ra" },
+      { title: "Favoritas — Lexora" },
       {
         name: "description",
         content:
           "Todas tus palabras favoritas de inglés en un solo lugar, con audio, ejemplos y significado.",
       },
-      { property: "og:title", content: "Favoritas — Lex★ra" },
+      { property: "og:title", content: "Favoritas — Lexora" },
       {
         property: "og:description",
         content: "Tus palabras favoritas de inglés, listas para repasar cuando quieras.",

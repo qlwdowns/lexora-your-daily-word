@@ -25,15 +25,15 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/progreso")({
   head: () => ({
     meta: [
-      { title: "Progreso — Lex★ra" },
+      { title: "Progreso — Lexora" },
       {
         name: "description",
-        content: "Tus estadísticas en Lex★ra: palabras aprendidas, rachas, niveles y resultados.",
+        content: "Tus estadísticas en Lexora: palabras aprendidas, rachas, niveles y resultados.",
       },
-      { property: "og:title", content: "Progreso — Lex★ra" },
+      { property: "og:title", content: "Progreso — Lexora" },
       {
         property: "og:description",
-        content: "Mira tus rachas, niveles y resultados de los retos en Lex★ra.",
+        content: "Mira tus rachas, niveles y resultados de los retos en Lexora.",
       },
     ],
   }),
