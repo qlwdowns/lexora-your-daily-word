@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MisPalabrasRouteImport } from './routes/mis-palabras'
+import { Route as RepasarRouteImport } from './routes/repasar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MisPalabrasRoute = MisPalabrasRouteImport.update({
+  id: '/mis-palabras',
+  path: '/mis-palabras',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RepasarRoute = RepasarRouteImport.update({
+  id: '/repasar',
+  path: '/repasar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/repasar': typeof RepasarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/repasar': typeof RepasarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/repasar': typeof RepasarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/mis-palabras' | '/repasar'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/mis-palabras' | '/repasar'
+  id: '__root__' | '/' | '/mis-palabras' | '/repasar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MisPalabrasRoute: typeof MisPalabrasRoute
+  RepasarRoute: typeof RepasarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mis-palabras': {
+      id: '/mis-palabras'
+      path: '/mis-palabras'
+      fullPath: '/mis-palabras'
+      preLoaderRoute: typeof MisPalabrasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/repasar': {
+      id: '/repasar'
+      path: '/repasar'
+      fullPath: '/repasar'
+      preLoaderRoute: typeof RepasarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MisPalabrasRoute: MisPalabrasRoute,
+  RepasarRoute: RepasarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
