@@ -133,12 +133,9 @@ export function WordCard({
               {translated ? "English" : "Traducir"}
             </button>
           </div>
-          <p className="mt-2 text-[15px] text-foreground">{word.definition_en}</p>
-          {translated && (
-            <p className="mt-2 border-t border-border pt-2 text-[15px] text-muted-foreground">
-              {word.definition_es || word.meaning_es}
-            </p>
-          )}
+          <p className="mt-2 text-[15px] text-foreground">
+            {translated ? word.definition_es || word.meaning_es : word.definition_en}
+          </p>
         </section>
 
         <section className="info-block">
