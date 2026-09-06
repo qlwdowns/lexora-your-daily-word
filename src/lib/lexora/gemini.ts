@@ -1,4 +1,4 @@
-import type { QuizQuestion, WordData } from "./types";
+import type { Level, QuizQuestion, WordData } from "./types";
 
 /** Tried in order; the first model the key can use wins and is remembered. */
 const MODELS = [
