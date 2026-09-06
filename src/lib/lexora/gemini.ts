@@ -162,7 +162,9 @@ export function validateWord(input: unknown): WordData {
     throw new GeminiError("invalid_response", "La palabra recibida no es válida.");
   }
   const levelRaw = str("level").toUpperCase();
-  const level = levelRaw === "B1" || levelRaw === "C1" ? levelRaw : "B2";
+  const level = (["A1", "A2", "B1", "B2", "C1"] as const).includes(levelRaw as Level)
+    ? (levelRaw as Level)
+    : "B2";
   const difficultyRaw = Number(o["difficulty"]);
   const difficulty = Number.isFinite(difficultyRaw)
     ? Math.min(10, Math.max(1, Math.round(difficultyRaw)))
