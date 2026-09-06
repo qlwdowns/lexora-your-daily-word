@@ -29,7 +29,7 @@ export const Route = createFileRoute("/mis-palabras")({
   component: MyWordsPage,
 });
 
-const FILTERS = ["Todas", "B1", "B2", "C1", "Favoritas"] as const;
+const FILTERS = ["Todas", "A1", "A2", "B1", "B2", "C1", "Favoritas"] as const;
 type Filter = (typeof FILTERS)[number];
 
 function WordRow({ item, onFavorite }: { item: UserWord; onFavorite: () => void }) {
