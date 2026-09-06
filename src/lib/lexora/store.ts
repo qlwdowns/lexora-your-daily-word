@@ -319,8 +319,15 @@ function cloudStore(userId: string): LexoraStore {
   };
 }
 
+const storeCache = new Map<string, LexoraStore>();
+
 export function getStore(userId: string | null): LexoraStore {
-  return userId ? cloudStore(userId) : guestStore();
+  const scope = userId ?? "guest";
+  const existing = storeCache.get(scope);
+  if (existing) return existing;
+  const store = withCache(userId ? cloudStore(userId) : guestStore(), scope);
+  storeCache.set(scope, store);
+  return store;
 }
 
 /** Moves guest progress (never the API key) into the signed-in account. */
