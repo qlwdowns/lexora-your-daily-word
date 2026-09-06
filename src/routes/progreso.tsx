@@ -144,6 +144,46 @@ function ProgressPage() {
         <p className="mt-1 text-sm text-muted-foreground">Tu constancia, en números.</p>
       </header>
 
+      <section className="card-surface animate-rise mb-4 px-5 py-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "flex h-12 w-12 items-center justify-center rounded-2xl text-xl",
+                rank.rank.className,
+              )}
+            >
+              {rank.rank.emoji}
+            </span>
+            <div>
+              <p className="block-label">Tu rango</p>
+              <p className="font-display text-xl font-extrabold">{rank.rank.name}</p>
+            </div>
+          </div>
+          <div
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              streakTier(streak.current_streak).pill,
+            )}
+          >
+            Racha {streak.current_streak} · {streakTier(streak.current_streak).label}
+          </div>
+        </div>
+        {rank.next ? (
+          <div className="mt-4">
+            <Progress value={rank.percent} className="h-2" />
+            <p className="mt-2 text-xs text-muted-foreground">
+              {rank.remaining} {rank.remaining === 1 ? "palabra" : "palabras"} para llegar a{" "}
+              <span className="font-semibold text-foreground">{rank.next.name}</span>
+            </p>
+          </div>
+        ) : (
+          <p className="mt-4 text-xs text-muted-foreground">
+            Has alcanzado el rango máximo. ¡Impresionante!
+          </p>
+        )}
+      </section>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard icon={BookMarked} label="Palabras aprendidas" value={learned.length} />
         <StatCard icon={Check} label="Ya las sabía" value={known.length} tone="success" />
