@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarClock, Check, PartyPopper, Sparkles, X } from "lucide-react";
+import { CalendarClock, Check, Lightbulb, PartyPopper, Sparkles, Trophy, X } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
 import { NeedsKeyNotice } from "@/components/lexora/NeedsKeyNotice";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,7 @@ function ChallengePage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [answers, setAnswers] = useState<{ question: QuizQuestion; picked: number }[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -68,6 +69,7 @@ function ChallengePage() {
       setScore(0);
       setWeak([]);
       setSelected(null);
+      setAnswers([]);
       setFinished(false);
     } catch (err) {
       setError(err instanceof GeminiError ? err.message : "No pudimos crear el reto.");
@@ -80,6 +82,7 @@ function ChallengePage() {
     if (selected !== null || !questions) return;
     setSelected(i);
     const q = questions[index]!;
+    setAnswers((a) => [...a, { question: q, picked: i }]);
     if (i === q.correct_index) setScore((s) => s + 1);
     else if (q.word) setWeak((w) => (w.includes(q.word) ? w : [...w, q.word]));
   };
@@ -155,7 +158,7 @@ function ChallengePage() {
         </div>
       ) : finished && questions ? (
         <div className="card-surface animate-pop-in flex flex-col items-center gap-4 px-6 py-12 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-success/20 text-success">
+          <span className="bg-accent-gradient flex h-16 w-16 items-center justify-center rounded-2xl text-accent-foreground shadow-glow">
             <PartyPopper className="h-7 w-7" />
           </span>
           <div>
@@ -182,6 +185,41 @@ function ChallengePage() {
               </div>
             </div>
           )}
+          {answers.length > 0 && (
+            <div className="w-full space-y-2 text-left">
+              <p className="block-label">Repaso de tus respuestas</p>
+              {answers.map((a, i) => {
+                const ok = a.picked === a.question.correct_index;
+                return (
+                  <div
+                    key={i}
+                    className={cn(
+                      "rounded-xl border px-4 py-3",
+                      ok ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5",
+                    )}
+                  >
+                    <p className="flex items-start gap-2 text-sm font-semibold">
+                      {ok ? (
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      ) : (
+                        <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                      )}
+                      {a.question.question}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Respuesta correcta:{" "}
+                      <span className="font-medium text-foreground">
+                        {a.question.options[a.question.correct_index]}
+                      </span>
+                    </p>
+                    {a.question.explanation && (
+                      <p className="mt-1 text-xs text-muted-foreground">{a.question.explanation}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild className="rounded-xl">
               <Link to="/repasar">Repasar ahora</Link>
@@ -193,14 +231,27 @@ function ChallengePage() {
         </div>
       ) : questions && q ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Progress value={((index + 1) / questions.length) * 100} className="h-2" />
-            <span className="text-xs font-medium text-muted-foreground">
-              {index + 1}/{questions.length}
-            </span>
+          <div className="card-surface flex items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                <span>
+                  Pregunta {index + 1} de {questions.length}
+                </span>
+                <span className="flex items-center gap-1 text-foreground">
+                  <Trophy className="h-3.5 w-3.5 text-accent" />
+                  {score} correctas
+                </span>
+              </div>
+              <Progress value={((index + 1) / questions.length) * 100} className="mt-2 h-2" />
+            </div>
           </div>
           <div className="card-surface animate-pop-in px-5 py-6 sm:px-6">
-            <h2 className="font-display text-lg font-bold">{q.question}</h2>
+            {q.word && (
+              <Badge variant="secondary" className="mb-3 rounded-full text-[10px] uppercase">
+                {q.word}
+              </Badge>
+            )}
+            <h2 className="font-display text-lg leading-snug font-bold sm:text-xl">{q.question}</h2>
             <div className="mt-4 space-y-2.5">
               {q.options.map((option, i) => {
                 const isCorrect = i === q.correct_index;
@@ -221,7 +272,23 @@ function ChallengePage() {
                             : "border-border opacity-60",
                     )}
                   >
-                    <span>{option}</span>
+                    <span className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
+                          selected === null
+                            ? "bg-secondary text-primary"
+                            : isCorrect
+                              ? "bg-success text-success-foreground"
+                              : chosen
+                                ? "bg-destructive text-destructive-foreground"
+                                : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {String.fromCharCode(65 + i)}
+                      </span>
+                      {option}
+                    </span>
                     {selected !== null && isCorrect && <Check className="h-4 w-4 text-success" />}
                     {selected !== null && chosen && !isCorrect && (
                       <X className="h-4 w-4 text-destructive" />
@@ -231,8 +298,28 @@ function ChallengePage() {
               })}
             </div>
             {selected !== null && (
-              <div className="animate-rise mt-4 rounded-xl border border-border bg-muted/50 p-4">
-                <p className="text-sm text-foreground">{q.explanation}</p>
+              <div
+                className={cn(
+                  "animate-rise mt-4 rounded-xl border p-4",
+                  selected === q.correct_index
+                    ? "border-success/40 bg-success/10"
+                    : "border-accent/40 bg-accent/10",
+                )}
+              >
+                <p className="flex items-center gap-2 text-sm font-bold">
+                  {selected === q.correct_index ? (
+                    <>
+                      <Check className="h-4 w-4 text-success" />
+                      ¡Correcto!
+                    </>
+                  ) : (
+                    <>
+                      <Lightbulb className="h-4 w-4 text-accent" />
+                      Casi: la respuesta es “{q.options[q.correct_index]}”
+                    </>
+                  )}
+                </p>
+                <p className="mt-2 text-sm text-foreground">{q.explanation}</p>
                 <Button className="mt-3 w-full rounded-xl" onClick={() => void next()}>
                   {index + 1 >= questions.length ? "Ver resultado" : "Siguiente"}
                 </Button>
