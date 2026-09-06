@@ -209,6 +209,7 @@ export function validateWord(input: unknown): WordData {
     level,
     meaning_es: str("meaning_es"),
     definition_en: str("definition_en"),
+    ...(str("definition_es") ? { definition_es: str("definition_es") } : {}),
     example_en: str("example_en"),
     example_es: str("example_es"),
     synonyms: asStringArray(o["synonyms"]),
