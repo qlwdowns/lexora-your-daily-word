@@ -77,7 +77,7 @@ path = sys.argv[1]
 with open(path, encoding="utf-8") as handle:
     styles = handle.read()
 
-injection = '        <item name="android:windowBackground">@drawable/splash</item>\n'
+injection = '        <item name="android:windowBackground">@drawable/lexora_splash</item>\n'
 styles = re.sub(r"(<style name=\"AppTheme\.NoActionBar\"[^>]*>\n)", r"\1" + injection, styles, count=1)
 styles = re.sub(r"(<style name=\"AppTheme\"[^>]*>\n)", r"\1" + injection, styles, count=1)
 
