@@ -84,12 +84,12 @@ export function onBackendChange(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-export function getBackendClient(): LexoraClient | null {
+export function getBackendClient(): LexoraClient {
   const config = getBackendConfig();
-  if (!config) return null;
   const signature = `${config.url}|${config.anonKey}`;
   if (cached?.signature === signature) return cached.client;
   const client = createClient<Database>(config.url, config.anonKey, {
+    global: { fetch: backendFetch(config.anonKey) },
     auth: {
       persistSession: true,
       autoRefreshToken: true,
@@ -102,19 +102,18 @@ export function getBackendClient(): LexoraClient | null {
 }
 
 export function requireBackendClient(): LexoraClient {
-  const client = getBackendClient();
-  if (!client) {
-    throw new Error("Conecta tu propia nube en Ajustes para usar cuentas y sincronización.");
-  }
-  return client;
+  return getBackendClient();
 }
 
 /** Quick check that the URL + key work and the tables exist. */
 export async function testBackend(config: BackendConfig): Promise<void> {
-  const client = createClient<Database>(normalizeBackendUrl(config.url), config.anonKey.trim(), {
+  const key = config.anonKey.trim();
+  const client = createClient<Database>(normalizeBackendUrl(config.url), key, {
+    global: { fetch: backendFetch(key) },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const { error } = await client.from("user_words").select("word").limit(1);
+
   if (!error) return;
   const message = error.message ?? "";
   if (/does not exist|schema cache|relation/i.test(message)) {
