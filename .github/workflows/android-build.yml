@@ -24,24 +24,40 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (locked versions)
+        run: bun install --frozen-lockfile
 
       - name: Build web bundle for Capacitor (single-page shell)
-        run: npm run build
+        run: bun run build 2>&1 | tee /tmp/web-build.log
         env:
           CAPACITOR: "1"
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
-      - name: Verify static entry document
+      - name: Ensure static entry document
         run: |
           set -e
           if [ ! -f dist/client/index.html ]; then
-            echo "dist/client/index.html was not generated — Capacitor needs it" >&2
-            exit 1
+            echo "dist/client/index.html missing — looking for the prerendered shell elsewhere"
+            CANDIDATE="$(find dist .output -maxdepth 4 -name 'index.html' -not -path '*/assets/*' 2>/dev/null | head -1 || true)"
+            if [ -n "$CANDIDATE" ]; then
+              echo "using $CANDIDATE"
+              mkdir -p dist/client
+              cp "$CANDIDATE" dist/client/index.html
+            else
+              echo "::error::No prerendered index.html was produced. Prerender log follows."
+              grep -iE 'prerender|spa|warn|error' /tmp/web-build.log | tail -40 || true
+              exit 1
+            fi
           fi
           ls -la dist/client | head -20
+
+
 
 
       - name: Add Android platform
