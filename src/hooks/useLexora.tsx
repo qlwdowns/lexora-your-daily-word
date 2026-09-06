@@ -20,8 +20,7 @@ interface LexoraContextValue {
 const globalScope = globalThis as typeof globalThis & {
   __lexoraContext?: Context<LexoraContextValue | null>;
 };
-const LexoraContext =
-  globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
+const LexoraContext = globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
 globalScope.__lexoraContext = LexoraContext;
 
 export function LexoraProvider({ children }: { children: ReactNode }) {
@@ -33,12 +32,6 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const client = getBackendClient();
-    if (!client) {
-      clearLexoraCache();
-      setSession(null);
-      setLoading(false);
-      return;
-    }
     let mounted = true;
     setLoading(true);
     client.auth.getSession().then(({ data }) => {
@@ -62,10 +55,10 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user?.id ?? null;
   const store = useMemo(() => getStore(userId), [userId]);
-  const hasBackend = useMemo(() => getBackendClient() !== null, [backendVersion]);
+  const hasBackend = true;
 
   const signOut = useCallback(async () => {
-    await getBackendClient()?.auth.signOut();
+    await getBackendClient().auth.signOut();
     clearLexoraCache();
     setSession(null);
   }, []);
