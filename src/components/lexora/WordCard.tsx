@@ -72,7 +72,32 @@ export function WordCard({
   onToggleFavorite,
   busy = false,
 }: WordCardProps) {
+  const { store } = useLexora();
   const [translated, setTranslated] = useState(false);
+  const [liveTranslation, setLiveTranslation] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+
+  const definitionEs = word.definition_es || liveTranslation;
+
+  const toggleTranslated = async () => {
+    if (translated) {
+      setTranslated(false);
+      return;
+    }
+    setTranslated(true);
+    if (!definitionEs && !translating) {
+      setTranslating(true);
+      try {
+        const key = await store.getApiKey();
+        const es = await translateDefinition(key, word.definition_en);
+        setLiveTranslation(es);
+      } catch {
+        setLiveTranslation(word.meaning_es);
+      } finally {
+        setTranslating(false);
+      }
+    }
+  };
   return (
     <article className="animate-rise card-surface overflow-hidden">
       <div className="bg-hero text-hero-foreground relative px-6 pt-6 pb-7">
