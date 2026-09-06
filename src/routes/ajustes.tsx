@@ -1,7 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, Trash2, User } from "lucide-react";
+import {
+  Bell,
+  BrainCircuit,
+  CheckCircle2,
+  Cloud,
+  Copy,
+  GraduationCap,
+  LayoutGrid,
+  LogOut,
+  Trash2,
+  User,
+} from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { BACKEND_SETUP_SQL } from "@/lib/lexora/byoBackend";
 import { AppShell } from "@/components/lexora/AppShell";
@@ -14,6 +25,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, testApiKey } from "@/lib/lexora/gemini";
 import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notifications";
+import { getLevels, setLevels } from "@/lib/lexora/prefs";
+import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
+import { isNativePlatform } from "@/lib/lexora/platform";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
@@ -45,6 +60,23 @@ function SettingsPage() {
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderTime, setReminderTime] = useState("09:00");
   const [showSql, setShowSql] = useState(false);
+  const [levels, setLevelsState] = useState<Level[]>(["B1", "B2"]);
+
+  useEffect(() => {
+    setLevelsState(getLevels());
+  }, []);
+
+  const toggleLevel = (level: Level) => {
+    const next = levels.includes(level) ? levels.filter((l) => l !== level) : [...levels, level];
+    if (next.length === 0) {
+      toast.error("Elige al menos un nivel.");
+      return;
+    }
+    const ordered = ALL_LEVELS.filter((l) => next.includes(l));
+    setLevelsState(ordered);
+    setLevels(ordered);
+    toast.success(`Niveles guardados: ${ordered.join(", ")}.`);
+  };
 
   const copySql = async () => {
     try {
@@ -155,6 +187,48 @@ function SettingsPage() {
 
       <section className="card-surface animate-rise px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
+            <GraduationCap className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-bold">Niveles de vocabulario</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Elige primero tu nivel (puedes marcar varios). Tus palabras diarias se crearán solo
+              con esos niveles.
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {ALL_LEVELS.map((level) => {
+                const active = levels.includes(level);
+                return (
+                  <button
+                    key={level}
+                    onClick={() => toggleLevel(level)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all",
+                      active
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-primary/40 hover:bg-secondary/50",
+                    )}
+                  >
+                    <span>
+                      <span className="font-display block text-base font-bold">{level}</span>
+                      <span className="text-xs text-muted-foreground">{LEVEL_LABELS[level]}</span>
+                    </span>
+                    {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Seleccionados: <span className="font-semibold text-foreground">{levels.join(", ")}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <BrainCircuit className="h-5 w-5" />
           </span>
@@ -240,7 +314,8 @@ function SettingsPage() {
           <div className="flex-1">
             <h2 className="font-display text-lg font-bold">Recordatorio diario</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Un aviso al día para no perder tu racha.
+              Un aviso al día para no perder tu racha. En Android llega aunque la app esté cerrada,
+              con la palabra del día dentro del aviso.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
@@ -306,6 +381,30 @@ function SettingsPage() {
                 className="mt-3 h-48 rounded-xl font-mono text-xs"
                 aria-label="Código de preparación"
               />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
+            <LayoutGrid className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-bold">Widget de la palabra del día</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Pon la palabra de hoy en tu pantalla de inicio. Al tocarla se abre Lexora.
+            </p>
+            <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground">
+              <li>1. Mantén pulsado un espacio libre de tu pantalla de inicio.</li>
+              <li>2. Toca “Widgets” y busca Lexora.</li>
+              <li>3. Arrastra el widget “Palabra del día” donde quieras.</li>
+            </ol>
+            {!isNativePlatform() && (
+              <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                El widget aparece en la app instalada de Android.
+              </p>
             )}
           </div>
         </div>
