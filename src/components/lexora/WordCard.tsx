@@ -29,10 +29,10 @@ interface WordCardProps {
   word: WordData;
   status?: "new" | "learned" | "known";
   favorite?: boolean;
-  onLearn?: () => void;
-  onKnown?: () => void;
-  onToggleFavorite?: () => void;
-  busy?: boolean;
+  onLearn?: (() => void) | undefined;
+  onKnown?: (() => void) | undefined;
+  onToggleFavorite?: (() => void) | undefined;
+  busy?: boolean | undefined;
 }
 
 export function WordCard({

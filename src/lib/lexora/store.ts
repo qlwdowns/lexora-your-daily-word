@@ -41,6 +41,11 @@ function writeGuest(state: GuestState): void {
   }
 }
 
+/** Plain-JSON view of a word, accepted by the database client. */
+function toJson(word: WordData): Record<string, unknown> {
+  return { ...word } as Record<string, unknown>;
+}
+
 /** Spaced repetition intervals in days per stage. */
 const INTERVALS = [1, 2, 4, 8, 16, 32];
 
@@ -218,7 +223,7 @@ function cloudStore(userId: string): LexoraStore {
       const { error } = await supabase
         .from("daily_words")
         .upsert(
-          { user_id: userId, day, word: word.word, data: word },
+          { user_id: userId, day, word: word.word, data: toJson(word) },
           { onConflict: "user_id,day" },
         );
       if (error) throw error;
@@ -240,7 +245,7 @@ function cloudStore(userId: string): LexoraStore {
           status,
           level: data.level,
           difficulty: data.difficulty,
-          data,
+          data: toJson(data),
           review_stage: 0,
           review_at: status === "learned" ? nextReviewAt(0) : null,
         },
