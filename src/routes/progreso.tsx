@@ -16,7 +16,11 @@ import {
 import { AppShell } from "@/components/lexora/AppShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
-import type { StreakState, TestResult, UserWord } from "@/lib/lexora/types";
+import { ALL_LEVELS, type StreakState, type TestResult, type UserWord } from "@/lib/lexora/types";
+import { rankProgress } from "@/lib/lexora/rank";
+import { streakTier } from "@/lib/lexora/streak";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/progreso")({
   head: () => ({
