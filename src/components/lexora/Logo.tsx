@@ -37,7 +37,7 @@ export function LexoraLogo({ compact = false }: { compact?: boolean }) {
       <LexoraMark className="h-9 w-9" />
       {!compact && (
         <div className="leading-none">
-          <p className="font-display text-lg font-bold tracking-tight text-foreground">LEXORA</p>
+          <p className="font-display text-lg font-bold tracking-tight text-foreground">LEX★RA</p>
           <p className="text-[11px] text-muted-foreground">Tu palabra. Cada día.</p>
         </div>
       )}
