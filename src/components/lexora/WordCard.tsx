@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, Heart, Languages, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
 import type { WordData } from "@/lib/lexora/types";
 import { speak } from "@/lib/lexora/tts";
+import { translateDefinition } from "@/lib/lexora/gemini";
+import { useLexora } from "@/hooks/useLexora";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
