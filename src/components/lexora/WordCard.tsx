@@ -1,4 +1,5 @@
-import { Check, Heart, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { Check, Heart, Languages, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
 import type { WordData } from "@/lib/lexora/types";
 import { speak } from "@/lib/lexora/tts";
 import { Button } from "@/components/ui/button";
