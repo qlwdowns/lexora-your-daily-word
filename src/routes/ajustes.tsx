@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, User } from "lucide-react";
+import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, Trash2, User } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { BACKEND_SETUP_SQL } from "@/lib/lexora/byoBackend";
 import { AppShell } from "@/components/lexora/AppShell";

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { session, hasBackend } = useLexora();
+  const { session } = useLexora();
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -88,18 +88,9 @@ function AuthPage() {
             {mode === "signup" ? "Crea tu cuenta" : "Bienvenido de nuevo"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Las cuentas viven en tu propia nube: nadie más guarda tus datos.
+            Regístrate con tu Gmail y una contraseña. Tu cuenta y tu progreso se guardan en la nube
+            de Lexora, así los tienes en cualquier dispositivo.
           </p>
-
-          {!hasBackend && (
-            <div className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-              Primero conecta tu propia nube en Ajustes. Mientras tanto, Lexora funciona en este
-              dispositivo sin necesidad de cuenta.
-              <Button asChild variant="secondary" className="mt-3 w-full rounded-xl">
-                <Link to="/ajustes">Ir a Ajustes</Link>
-              </Button>
-            </div>
-          )}
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2">
@@ -130,7 +121,7 @@ function AuthPage() {
             <Button
               type="submit"
               size="lg"
-              disabled={busy || !hasBackend}
+              disabled={busy}
               className="w-full rounded-xl"
             >
               {mode === "signup" ? "Crear cuenta" : "Entrar"}
