@@ -225,11 +225,15 @@ export async function generateQuiz(
     .map((w) => `${w.word} (${w.level}) = ${w.meaning_es}`)
     .join("; ");
   const prompt = `You are the quiz engine for Lexora, an English vocabulary app for Spanish speakers.
-Create exactly 10 multiple-choice questions using mainly these words the learner has already seen: ${pool}.
-Each question tests meaning, collocation or usage in context. Questions and options in English or Spanish as appropriate.
+Create exactly 10 multiple-choice questions using ONLY words the learner has already seen: ${pool}.
+Use a different target word in every question, and respect each word's level.
+Mix question types: meaning in context, best collocation, correct usage in a sentence,
+and choosing the word that fits a gap. Never ask about a word outside the list.
+Distractors must be plausible, similar in register, and never obviously wrong.
 Return JSON only: an array of 10 objects with fields:
 question (string), options (array of exactly 4 strings), correct_index (0-3),
-explanation (short, in Spanish), word (the target English word).`;
+explanation (2 short sentences in Spanish: why the right option is right AND a tiny usage tip),
+word (the target English word).`;
   const raw = await callGemini(apiKey, prompt);
   const parsed = parseJson(raw);
   const arr = Array.isArray(parsed)
