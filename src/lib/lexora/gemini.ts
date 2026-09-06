@@ -20,34 +20,47 @@ export class GeminiError extends Error {
   }
 }
 
-const WORD_PROMPT = `You are the vocabulary engine for Lexora.
+const LEVEL_GUIDE: Record<Level, string> = {
+  A1: "A1: very basic, high-frequency everyday words a complete beginner needs (family, food, routines, simple verbs and adjectives).",
+  A2: "A2: simple but slightly wider everyday vocabulary (travel, shopping, work basics, feelings, common phrasal verbs).",
+  B1: "B1: solid intermediate vocabulary for daily conversation, study and work.",
+  B2: "B2: upper-intermediate vocabulary used in media, discussion and professional contexts.",
+  C1: "C1: advanced but still natural vocabulary used by educated native speakers.",
+};
 
-Generate exactly ONE useful English word for an intermediate learner.
-Target level: B1-B2, with occasional C1 vocabulary.
+/** Internal instructions are built from the levels the learner picked in Settings. */
+export function buildWordPrompt(levels: Level[]): string {
+  const chosen = levels.length > 0 ? levels : (["B1", "B2"] as Level[]);
+  const list = chosen.join(", ");
+  const guide = chosen.map((l) => `- ${LEVEL_GUIDE[l]}`).join("\n");
+  const single = chosen.length === 1;
+  return `You are the vocabulary engine for Lexora, an English vocabulary app for Spanish speakers.
 
-The word must be genuinely useful in:
-- real conversations
-- writing
-- media
-- studying
-- work
-- everyday communication
+Generate exactly ONE genuinely useful English word.
+Allowed CEFR levels: ${list}.
+${single ? `The word MUST be ${chosen[0]} level.` : `The word MUST belong to one of these levels: ${list}. Rotate between them across days.`}
+Never generate a word from a level that is not in that list.
+
+Level meanings:
+${guide}
+
+The word must be genuinely useful in real conversations, writing, media, studying,
+work and everyday communication.
 
 Avoid:
-- beginner vocabulary
-- extremely obscure words
-- archaic vocabulary
-- unnecessarily difficult words
+- words outside the allowed levels
+- extremely obscure or archaic vocabulary
 - words from the exclusion list
 
 Never select an excluded word.
 Priority: UTILITY > NATURALNESS > DIFFICULTY.
 
 Return JSON only, with these fields:
-word, pronunciation (IPA between slashes), part_of_speech, level (B1|B2|C1),
+word, pronunciation (IPA between slashes), part_of_speech, level (one of ${list}),
 meaning_es, definition_en, example_en, example_es, synonyms (array of strings),
 common_collocations (array of strings), why_useful, difficulty (integer 1-10).
 meaning_es, example_es and nothing else must be in Spanish.`;
+}
 
 async function requestModel(apiKey: string, model: string, prompt: string): Promise<Response> {
   try {
