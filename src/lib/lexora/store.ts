@@ -4,6 +4,7 @@ import { todayKey } from "./types";
 import { clearLexoraCache, withCache } from "./cache";
 import { requireBackendClient } from "./byoBackend";
 import { withOffline } from "./offline";
+import { emptyLocal, mirrorKey, readLocal, writeLocal } from "./local";
 
 /** The shared Lexora cloud. */
 function db() {
@@ -12,43 +13,6 @@ function db() {
 
 const GUEST_KEY = "lexora.guest.v1";
 const GUEST_API_KEY = "lexora.gemini.key";
-
-export interface LocalState {
-  daily: Record<string, WordData>;
-  words: UserWord[];
-  tests: TestResult[];
-  streak: StreakState;
-  apiKey?: string;
-}
-
-function emptyLocal(): LocalState {
-  return {
-    daily: {},
-    words: [],
-    tests: [],
-    streak: { current_streak: 0, best_streak: 0, last_active: null },
-  };
-}
-
-function readLocal(key: string): LocalState {
-  if (typeof window === "undefined") return emptyLocal();
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return emptyLocal();
-    return { ...emptyLocal(), ...(JSON.parse(raw) as Partial<LocalState>) } as LocalState;
-  } catch {
-    return emptyLocal();
-  }
-}
-
-function writeLocal(key: string, state: LocalState): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(state));
-  } catch {
-    /* storage full or unavailable */
-  }
-}
 
 /** Plain-JSON view of a word, accepted by the database client. */
 function toJson(word: WordData): Json {
@@ -206,11 +170,6 @@ export function localStore(storageKey: string, apiKeyStorage = GUEST_API_KEY): L
       return state.streak;
     },
   };
-}
-
-/** Replaces the mirrored snapshot with what the cloud returned. */
-export function mirrorSnapshot(storageKey: string, patch: Partial<LocalState>): void {
-  writeLocal(storageKey, { ...readLocal(storageKey), ...patch });
 }
 
 export function computeStreak(streak: StreakState): StreakState {
@@ -376,10 +335,6 @@ export function cloudStore(userId: string): LexoraStore {
 }
 
 const storeCache = new Map<string, LexoraStore>();
-
-export function mirrorKey(userId: string): string {
-  return `lexora.mirror.${userId}`;
-}
 
 export function getStore(userId: string | null): LexoraStore {
   const scope = userId ?? "guest";
