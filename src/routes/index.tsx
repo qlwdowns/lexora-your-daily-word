@@ -54,18 +54,24 @@ function HomePage() {
   const [learnedCount, setLearnedCount] = useState(0);
 
   const day = todayKey();
+  const yesterdayDay = todayKey(new Date(Date.now() - 86400000));
   const existing = word ? words.find((w) => w.word === word.word) : undefined;
+  const yesterdayExisting = yesterdayWord
+    ? words.find((w) => w.word === yesterdayWord.word)
+    : undefined;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [key, list, streakState, daily] = await Promise.all([
+      const [key, list, streakState, daily, yesterday] = await Promise.all([
         store.getApiKey(),
         store.listWords(),
         store.getStreak(),
         store.getDailyWord(day),
+        store.getDailyWord(yesterdayDay),
       ]);
+      setYesterdayWord(yesterday);
       setHasKey(Boolean(key));
       setWords(list);
       setStreak(streakState.current_streak);
