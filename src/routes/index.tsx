@@ -118,33 +118,57 @@ function HomePage() {
     }
   };
 
+  /** Replaces today's word with a fresh one (used by "Ya la sabía"). */
+  const regenerate = async (skip: string[]) => {
+    const key = await store.getApiKey();
+    if (!key) {
+      setError("Añade tu clave de Gemini para generar otra palabra.");
+      return;
+    }
+    const list = await store.listWords();
+    const used = await store.listUsedWords();
+    const exclusions = [...list.map((w) => w.word), ...used, ...skip];
+    const generated = await generateDailyWord(key, exclusions, getLevels());
+    await store.saveDailyWord(day, generated);
+    setWord(generated);
+    void publishWidgetWord(generated);
+  };
+
+  const retryAnother = async () => {
+    if (!word) return;
+    setBusy(true);
+    try {
+      await regenerate([word.word]);
+    } catch (err) {
+      toast.error(
+        err instanceof GeminiError ? err.message : "No pudimos buscar otra palabra. Inténtalo otra vez.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const act = async (status: "learned" | "known") => {
     if (!word) return;
     setBusy(true);
     try {
       await store.saveWord(word, status);
+
+      if (status === "known") {
+        // "Ya la sabía" no cuenta para la racha: la racha es por aprender.
+        const list = await store.listWords();
+        setWords(list);
+        setLearnedCount(list.filter((w) => w.status === "learned").length);
+        toast.success(`"${word.word}" va a "Ya las sabía". Buscando otra palabra…`);
+        await regenerate([word.word]);
+        return;
+      }
+
       const next = await store.touchStreak();
       setStreak(next.current_streak);
       const list = await store.listWords();
       setWords(list);
       setLearnedCount(list.filter((w) => w.status === "learned").length);
-
-      if (status === "known") {
-        toast.success(`"${word.word}" va a "Ya las sabía". Buscando otra palabra…`);
-        const key = await store.getApiKey();
-        if (!key) {
-          setError("Añade tu clave de Gemini para generar otra palabra.");
-          return;
-        }
-        const used = await store.listUsedWords();
-        const exclusions = [...list.map((w) => w.word), ...used, word.word];
-        const generated = await generateDailyWord(key, exclusions, getLevels());
-        await store.saveDailyWord(day, generated);
-        setWord(generated);
-        void publishWidgetWord(generated);
-        return;
-      }
-
       setCelebrate(true);
       window.setTimeout(() => setCelebrate(false), 2200);
       toast.success(`¡"${word.word}" guardada en Mis palabras!`);
@@ -156,6 +180,7 @@ function HomePage() {
       setBusy(false);
     }
   };
+
 
 
   return (
