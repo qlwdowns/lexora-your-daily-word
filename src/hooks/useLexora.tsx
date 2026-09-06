@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { Context, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getStore, migrateGuestProgress, type LexoraStore } from "@/lib/lexora/store";
 import { clearLexoraCache } from "@/lib/lexora/cache";
@@ -18,7 +18,7 @@ interface LexoraContextValue {
 // Keep a single context instance even if this module is evaluated more than once
 // (dev hot-reload / duplicated chunks), otherwise consumers see a null context.
 const globalScope = globalThis as typeof globalThis & {
-  __lexoraContext?: React.Context<LexoraContextValue | null>;
+  __lexoraContext?: Context<LexoraContextValue | null>;
 };
 const LexoraContext =
   globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
