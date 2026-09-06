@@ -1,16 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, Trash2, User } from "lucide-react";
+import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, User } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  BACKEND_SETUP_SQL,
-  clearBackendConfig,
-  getBackendConfig,
-  normalizeBackendUrl,
-  saveBackendConfig,
-  testBackend,
-} from "@/lib/lexora/byoBackend";
+import { BACKEND_SETUP_SQL } from "@/lib/lexora/byoBackend";
 import { AppShell } from "@/components/lexora/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +37,7 @@ export const Route = createFileRoute("/ajustes")({
 const REMINDER_KEY = "lexora.reminder";
 
 function SettingsPage() {
-  const { store, session, loading: authLoading, hasBackend, signOut } = useLexora();
+  const { store, session, loading: authLoading, signOut } = useLexora();
   const navigate = useNavigate();
   const [savedKey, setSavedKey] = useState("");
   const [input, setInput] = useState("");
@@ -52,45 +45,7 @@ function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderTime, setReminderTime] = useState("09:00");
-  const [backendUrl, setBackendUrl] = useState("");
-  const [backendKey, setBackendKey] = useState("");
   const [showSql, setShowSql] = useState(false);
-  const [backendBusy, setBackendBusy] = useState(false);
-
-  useEffect(() => {
-    const config = getBackendConfig();
-    if (config) {
-      setBackendUrl(config.url);
-      setBackendKey(config.anonKey);
-    }
-  }, []);
-
-  const connectBackend = async () => {
-    const url = normalizeBackendUrl(backendUrl);
-    const anonKey = backendKey.trim();
-    if (!url || !anonKey) {
-      toast.error("Pega la dirección y la clave pública de tu proyecto.");
-      return;
-    }
-    setBackendBusy(true);
-    try {
-      await testBackend({ url, anonKey });
-      saveBackendConfig({ url, anonKey });
-      toast.success("¡Tu nube está conectada! Ya puedes crear tu cuenta.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No pudimos conectar con tu nube.");
-    } finally {
-      setBackendBusy(false);
-    }
-  };
-
-  const disconnectBackend = async () => {
-    await signOut();
-    clearBackendConfig();
-    setBackendUrl("");
-    setBackendKey("");
-    toast.success("Nube desconectada. Lexora sigue funcionando en este dispositivo.");
-  };
 
   const copySql = async () => {
     try {
@@ -387,15 +342,12 @@ function SettingsPage() {
             ) : (
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {hasBackend
-                    ? "Estás usando Lexora sin cuenta. Crea una en tu propia nube y tu progreso se sincronizará (tu clave de Gemini nunca se copia)."
-                    : "Estás usando Lexora solo en este dispositivo, sin cuentas ni servidores. Para sincronizar, conecta tu propia nube arriba."}
+                  Estás usando Lexora sin cuenta. Regístrate con tu Gmail y una contraseña y tu
+                  progreso se guardará en la nube (tu clave de Gemini nunca se copia).
                 </p>
-                {hasBackend && (
-                  <Button asChild className="mt-3 rounded-xl">
-                    <Link to="/auth">Crear cuenta o entrar</Link>
-                  </Button>
-                )}
+                <Button asChild className="mt-3 rounded-xl">
+                  <Link to="/auth">Crear cuenta o entrar</Link>
+                </Button>
               </>
             )}
           </div>
