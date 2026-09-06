@@ -317,34 +317,17 @@ function SettingsPage() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-bold">Tu propia nube</h2>
-              {hasBackend ? (
-                <Badge className="rounded-full border-0 bg-success/20 text-success">
-                  <CheckCircle2 className="mr-1 h-3 w-3" />
-                  Conectada
-                </Badge>
-              ) : (
-                <Badge variant="secondary" className="rounded-full">
-                  Sin conectar
-                </Badge>
-              )}
+              <h2 className="font-display text-lg font-bold">Nube de Lexora</h2>
+              <Badge className="rounded-full border-0 bg-success/20 text-success">
+                <CheckCircle2 className="mr-1 h-3 w-3" />
+                Activa
+              </Badge>
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Sin conectar nada, Lexora guarda todo en este dispositivo y funciona igual. Si quieres
-              cuentas y sincronizar entre teléfonos, conecta tu propio proyecto gratuito: los datos
-              son tuyos y nunca pasan por mí.
+              Todas las cuentas y todo el progreso se guardan en la nube compartida de Lexora, la
+              misma para cualquier teléfono u ordenador. El registro y el acceso son solo con correo
+              (Gmail) y contraseña.
             </p>
-
-            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>
-                Crea una cuenta gratuita en supabase.com (no piden tarjeta) y un proyecto nuevo.
-              </li>
-              <li>Abre el SQL Editor, pega el código de preparación de aquí abajo y ejecútalo.</li>
-              <li>
-                En Project Settings → API copia la URL del proyecto y la clave pública (anon /
-                publishable) y pégalas aquí.
-              </li>
-            </ol>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => void copySql()} className="rounded-xl">
@@ -359,6 +342,10 @@ function SettingsPage() {
                 {showSql ? "Ocultar código" : "Ver código"}
               </Button>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Solo hace falta una vez: pega ese código en el editor SQL de la nube para crear las
+              tablas de palabras, tests y rachas.
+            </p>
 
             {showSql && (
               <Textarea
@@ -369,60 +356,10 @@ function SettingsPage() {
                 aria-label="Código de preparación"
               />
             )}
-
-            <div className="mt-4 space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="backend-url" className="text-xs">
-                  Dirección del proyecto
-                </Label>
-                <Input
-                  id="backend-url"
-                  value={backendUrl}
-                  onChange={(e) => setBackendUrl(e.target.value)}
-                  placeholder="https://xxxxxxxx.supabase.co"
-                  autoComplete="off"
-                  className="rounded-xl font-mono"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="backend-key" className="text-xs">
-                  Clave pública
-                </Label>
-                <Input
-                  id="backend-key"
-                  type="password"
-                  value={backendKey}
-                  onChange={(e) => setBackendKey(e.target.value)}
-                  placeholder="sb_publishable_... o eyJ..."
-                  autoComplete="off"
-                  className="rounded-xl font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                onClick={() => void connectBackend()}
-                disabled={backendBusy}
-                className="rounded-xl"
-              >
-                {hasBackend ? "Actualizar conexión" : "Conectar mi nube"}
-              </Button>
-              {hasBackend && (
-                <Button
-                  variant="ghost"
-                  onClick={() => void disconnectBackend()}
-                  disabled={backendBusy}
-                  className="rounded-xl text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-1 h-4 w-4" />
-                  Desconectar
-                </Button>
-              )}
-            </div>
           </div>
         </div>
       </section>
+
 
       <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
