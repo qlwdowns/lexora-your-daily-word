@@ -173,9 +173,7 @@ function ChallengePage() {
           </div>
           {weak.length > 0 && (
             <div className="w-full rounded-xl border border-border bg-muted/50 p-4 text-left">
-              <p className="block-label">
-                Palabras a reforzar
-              </p>
+              <p className="block-label">Palabras a reforzar</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {weak.map((w) => (
                   <Badge key={w} variant="outline" className="rounded-full">
@@ -195,7 +193,9 @@ function ChallengePage() {
                     key={i}
                     className={cn(
                       "rounded-xl border px-4 py-3",
-                      ok ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5",
+                      ok
+                        ? "border-success/40 bg-success/5"
+                        : "border-destructive/40 bg-destructive/5",
                     )}
                   >
                     <p className="flex items-start gap-2 text-sm font-semibold">
@@ -339,7 +339,12 @@ function ChallengePage() {
             </p>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button size="lg" className="rounded-xl" disabled={generating} onClick={() => void start()}>
+          <Button
+            size="lg"
+            className="rounded-xl"
+            disabled={generating}
+            onClick={() => void start()}
+          >
             {generating ? "Preparando preguntas…" : "Empezar el reto"}
           </Button>
         </div>

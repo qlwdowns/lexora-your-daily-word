@@ -229,7 +229,11 @@ function ProgressPage() {
           <div className="mt-4 h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={testChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-border)"
+                  vertical={false}
+                />
                 <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} />
                 <YAxis domain={[0, 100]} stroke="var(--color-muted-foreground)" fontSize={12} />
                 <Tooltip

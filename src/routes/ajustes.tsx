@@ -221,7 +221,8 @@ function SettingsPage() {
               })}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              Seleccionados: <span className="font-semibold text-foreground">{levels.join(", ")}</span>
+              Seleccionados:{" "}
+              <span className="font-semibold text-foreground">{levels.join(", ")}</span>
             </p>
           </div>
         </div>

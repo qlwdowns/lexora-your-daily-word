@@ -139,9 +139,7 @@ function ReviewPage() {
                 <p className="text-sm italic">“{current.data.example_en}”</p>
               </div>
             ) : (
-              <p className="mt-6 text-sm text-muted-foreground">
-                ¿Recuerdas qué significa?
-              </p>
+              <p className="mt-6 text-sm text-muted-foreground">¿Recuerdas qué significa?</p>
             )}
 
             <div className="mt-7">

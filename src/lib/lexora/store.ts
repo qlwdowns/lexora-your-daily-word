@@ -100,10 +100,7 @@ export function localStore(storageKey: string, apiKeyStorage = GUEST_API_KEY): L
     },
     async listUsedWords() {
       const state = read();
-      return [
-        ...Object.values(state.daily).map((w) => w.word),
-        ...state.words.map((w) => w.word),
-      ];
+      return [...Object.values(state.daily).map((w) => w.word), ...state.words.map((w) => w.word)];
     },
     async listWords() {
       return read().words;
@@ -238,19 +235,21 @@ export function cloudStore(userId: string): LexoraStore {
       return (data ?? []).map((row) => rowToWord(row as Row));
     },
     async saveWord(data, status) {
-      const { error } = await db().from("user_words").upsert(
-        {
-          user_id: userId,
-          word: data.word,
-          status,
-          level: data.level,
-          difficulty: data.difficulty,
-          data: toJson(data),
-          review_stage: 0,
-          review_at: status === "learned" ? nextReviewAt(0) : null,
-        },
-        { onConflict: "user_id,word", ignoreDuplicates: true },
-      );
+      const { error } = await db()
+        .from("user_words")
+        .upsert(
+          {
+            user_id: userId,
+            word: data.word,
+            status,
+            level: data.level,
+            difficulty: data.difficulty,
+            data: toJson(data),
+            review_stage: 0,
+            review_at: status === "learned" ? nextReviewAt(0) : null,
+          },
+          { onConflict: "user_id,word", ignoreDuplicates: true },
+        );
       if (error) throw error;
     },
     async toggleFavorite(word) {
@@ -292,7 +291,9 @@ export function cloudStore(userId: string): LexoraStore {
       return (data ?? []) as TestResult[];
     },
     async saveTest(result) {
-      const { error } = await db().from("tests").insert({ user_id: userId, ...result });
+      const { error } = await db()
+        .from("tests")
+        .insert({ user_id: userId, ...result });
       if (error) throw error;
     },
     async getStreak() {
@@ -307,11 +308,13 @@ export function cloudStore(userId: string): LexoraStore {
       const current = await this.getStreak();
       const next = computeStreak(current);
       if (next !== current) {
-        await db().from("streaks").upsert({
-          user_id: userId,
-          ...next,
-          updated_at: new Date().toISOString(),
-        });
+        await db()
+          .from("streaks")
+          .upsert({
+            user_id: userId,
+            ...next,
+            updated_at: new Date().toISOString(),
+          });
       }
       return next;
     },

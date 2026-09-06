@@ -106,11 +106,7 @@ export async function flushQueue(cloud: LexoraStore, userId: string): Promise<nu
   }
 }
 
-export function withOffline(
-  cloud: LexoraStore,
-  mirror: LexoraStore,
-  userId: string,
-): LexoraStore {
+export function withOffline(cloud: LexoraStore, mirror: LexoraStore, userId: string): LexoraStore {
   const key = mirrorKey(userId);
   const enqueue = (item: QueuedOp) => writeQueue(userId, [...readQueue(userId), item]);
 

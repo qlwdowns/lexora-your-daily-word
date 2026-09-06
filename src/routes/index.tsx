@@ -88,9 +88,7 @@ function HomePage() {
       void publishWidgetWord(generated);
     } catch (err) {
       setWord(null);
-      setError(
-        err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.",
-      );
+      setError(err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.");
     } finally {
       setLoading(false);
     }

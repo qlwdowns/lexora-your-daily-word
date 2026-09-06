@@ -1,12 +1,7 @@
 import type { Level, QuizQuestion, WordData } from "./types";
 
 /** Tried in order; the first model the key can use wins and is remembered. */
-const MODELS = [
-  "gemini-flash-latest",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
-];
+const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
 let preferredModel: string | null = null;
 const ENDPOINT = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -100,7 +95,10 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
 
   if (!res.ok) {
     if (res.status === 400 || res.status === 401 || res.status === 403) {
-      throw new GeminiError("invalid_key", "La API key de Gemini no es válida o no tiene permisos.");
+      throw new GeminiError(
+        "invalid_key",
+        "La API key de Gemini no es válida o no tiene permisos.",
+      );
     }
     if (res.status === 429) {
       throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
@@ -114,7 +112,8 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
   const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text.trim()) throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
+  if (!text.trim())
+    throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
   return text;
 }
 
@@ -150,7 +149,8 @@ export function validateWord(input: unknown): WordData {
     throw new GeminiError("invalid_response", "La palabra recibida no tiene el formato esperado.");
   }
   const o = input as Record<string, unknown>;
-  const str = (key: string): string => (typeof o[key] === "string" ? (o[key] as string).trim() : "");
+  const str = (key: string): string =>
+    typeof o[key] === "string" ? (o[key] as string).trim() : "";
   const word = str("word");
   const required = ["word", "meaning_es", "definition_en", "example_en", "example_es"];
   for (const key of required) {

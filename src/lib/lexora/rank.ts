@@ -24,7 +24,12 @@ export const RANKS: Rank[] = [
     emoji: "🚀",
   },
   { name: "Word Master", min: 250, className: "bg-chart-4/20 text-chart-4", emoji: "🏆" },
-  { name: "Lexora Legend", min: 500, className: "bg-accent-gradient text-accent-foreground", emoji: "👑" },
+  {
+    name: "Lexora Legend",
+    min: 500,
+    className: "bg-accent-gradient text-accent-foreground",
+    emoji: "👑",
+  },
 ];
 
 export interface RankProgress {
