@@ -192,7 +192,7 @@ export function WordCard({
               className="w-full rounded-xl text-base transition-transform active:scale-[0.98]"
             >
               <Check className="mr-1.5 h-4 w-4" />
-              Ya la sé
+              Ya la sabía
             </Button>
             <Button
               size="lg"
