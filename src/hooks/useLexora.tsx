@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { getStore, migrateGuestProgress, type LexoraStore } from "@/lib/lexora/store";
+import { clearLexoraCache } from "@/lib/lexora/cache";
 
 interface LexoraContextValue {
   session: Session | null;
@@ -28,6 +29,7 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      clearLexoraCache();
       if (event === "SIGNED_IN" && next?.user) {
         void migrateGuestProgress(next.user.id);
       }
@@ -43,6 +45,7 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    clearLexoraCache();
     setSession(null);
   }, []);
 
