@@ -28,6 +28,7 @@ import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notific
 import { getLevels, setLevels } from "@/lib/lexora/prefs";
 import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
 import { isNativePlatform } from "@/lib/lexora/platform";
+import { canPinWidget, pinWidget } from "@/lib/lexora/widget";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/ajustes")({
@@ -60,7 +61,13 @@ function SettingsPage() {
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderTime, setReminderTime] = useState("09:00");
   const [showSql, setShowSql] = useState(false);
+  const [canPin, setCanPin] = useState(false);
+
   const [levels, setLevelsState] = useState<Level[]>(["B1", "B2"]);
+
+  useEffect(() => {
+    void canPinWidget().then(setCanPin);
+  }, []);
 
   useEffect(() => {
     setLevelsState(getLevels());
