@@ -25,7 +25,7 @@ export const RANKS: Rank[] = [
   },
   { name: "Word Master", min: 250, className: "bg-chart-4/20 text-chart-4", emoji: "🏆" },
   {
-    name: "Lexora Legend",
+    name: "Lex★ra Legend",
     min: 500,
     className: "bg-accent-gradient text-accent-foreground",
     emoji: "👑",

@@ -34,12 +34,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
     meta: [
-      { title: "Ajustes — Lexora" },
+      { title: "Ajustes — Lex★ra" },
       {
         name: "description",
-        content: "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lexora.",
+        content: "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lex★ra.",
       },
-      { property: "og:title", content: "Ajustes — Lexora" },
+      { property: "og:title", content: "Ajustes — Lex★ra" },
       {
         property: "og:description",
         content: "Tu clave de Gemini, tus recordatorios y tu cuenta, solo para ti.",
@@ -133,7 +133,7 @@ function SettingsPage() {
       await store.setApiKey(key);
       setSavedKey(key);
       setInput("");
-      toast.success("Clave guardada. Lexora ya puede crear tus palabras.");
+      toast.success("Clave guardada. Lex★ra ya puede crear tus palabras.");
     } catch {
       toast.error("No pudimos guardar la clave.");
     } finally {
@@ -257,7 +257,7 @@ function SettingsPage() {
               )}
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Lexora usa tu propia clave de Gemini, solo para tu cuenta. Consigue una gratis en
+              Lex★ra usa tu propia clave de Gemini, solo para tu cuenta. Consigue una gratis en
               Google AI Studio y pégala aquí.
             </p>
 
@@ -355,14 +355,14 @@ function SettingsPage() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-bold">Nube de Lexora</h2>
+              <h2 className="font-display text-lg font-bold">Nube de Lex★ra</h2>
               <Badge className="rounded-full border-0 bg-success/20 text-success">
                 <CheckCircle2 className="mr-1 h-3 w-3" />
                 Activa
               </Badge>
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Todas las cuentas y todo el progreso se guardan en la nube compartida de Lexora, la
+              Todas las cuentas y todo el progreso se guardan en la nube compartida de Lex★ra, la
               misma para cualquier teléfono u ordenador. El registro y el acceso son solo con correo
               (Gmail) y contraseña.
             </p>
@@ -403,7 +403,7 @@ function SettingsPage() {
             <h2 className="font-display text-lg font-bold">Widget de la palabra del día</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
               Pon la palabra de hoy en tu pantalla de inicio. Es pequeño (2x1), puedes cambiar su
-              tamaño manteniéndolo pulsado y arrastrando los bordes, y al tocarlo se abre Lexora.
+              tamaño manteniéndolo pulsado y arrastrando los bordes, y al tocarlo se abre Lex★ra.
             </p>
             {canPin && (
               <Button
@@ -423,7 +423,7 @@ function SettingsPage() {
             )}
             <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground">
               <li>1. Mantén pulsado un espacio libre de tu pantalla de inicio.</li>
-              <li>2. Toca “Widgets” y busca Lexora.</li>
+              <li>2. Toca “Widgets” y busca Lex★ra.</li>
               <li>3. Arrastra el widget “Palabra del día” donde quieras.</li>
             </ol>
             {!isNativePlatform() && (
@@ -462,7 +462,7 @@ function SettingsPage() {
             ) : (
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Estás usando Lexora sin cuenta. Regístrate con tu Gmail y una contraseña y tu
+                  Estás usando Lex★ra sin cuenta. Regístrate con tu Gmail y una contraseña y tu
                   progreso se guardará en la nube (tu clave de Gemini nunca se copia).
                 </p>
                 <Button asChild className="mt-3 rounded-xl">

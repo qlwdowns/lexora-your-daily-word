@@ -12,12 +12,12 @@ import { useLexora } from "@/hooks/useLexora";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar en Lexora" },
+      { title: "Entrar en Lex★ra" },
       {
         name: "description",
-        content: "Crea tu cuenta de Lexora para guardar y sincronizar tu vocabulario en inglés.",
+        content: "Crea tu cuenta de Lex★ra para guardar y sincronizar tu vocabulario en inglés.",
       },
-      { property: "og:title", content: "Entrar en Lexora" },
+      { property: "og:title", content: "Entrar en Lex★ra" },
       {
         property: "og:description",
         content: "Guarda tu progreso de vocabulario y sincronízalo en todos tus dispositivos.",
@@ -89,7 +89,7 @@ function AuthPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Regístrate con tu Gmail y una contraseña. Tu cuenta y tu progreso se guardan en la nube
-            de Lexora, así los tienes en cualquier dispositivo.
+            de Lex★ra, así los tienes en cualquier dispositivo.
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">

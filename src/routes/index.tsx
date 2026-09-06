@@ -20,13 +20,13 @@ import { rankProgress } from "@/lib/lexora/rank";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Lexora — Tu palabra de inglés de hoy" },
+      { title: "Lex★ra — Tu palabra de inglés de hoy" },
       {
         name: "description",
         content:
-          "Aprende una palabra útil de inglés cada día con Lexora: audio, ejemplos, sinónimos y repaso inteligente.",
+          "Aprende una palabra útil de inglés cada día con Lex★ra: audio, ejemplos, sinónimos y repaso inteligente.",
       },
-      { property: "og:title", content: "Lexora — Tu palabra. Cada día." },
+      { property: "og:title", content: "Lex★ra — Tu palabra. Cada día." },
       {
         property: "og:description",
         content: "Una palabra útil de inglés al día, con audio, repaso y retos de fin de semana.",

@@ -14,16 +14,16 @@ import type { UserWord } from "@/lib/lexora/types";
 export const Route = createFileRoute("/repasar")({
   head: () => ({
     meta: [
-      { title: "Repasar — Lexora" },
+      { title: "Repasar — Lex★ra" },
       {
         name: "description",
         content:
-          "Repaso espaciado en Lexora: refuerza justo las palabras que estás a punto de olvidar.",
+          "Repaso espaciado en Lex★ra: refuerza justo las palabras que estás a punto de olvidar.",
       },
-      { property: "og:title", content: "Repasar — Lexora" },
+      { property: "og:title", content: "Repasar — Lex★ra" },
       {
         property: "og:description",
-        content: "Lexora elige automáticamente qué palabras necesitas repasar hoy.",
+        content: "Lex★ra elige automáticamente qué palabras necesitas repasar hoy.",
       },
     ],
   }),

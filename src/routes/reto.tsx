@@ -15,12 +15,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/reto")({
   head: () => ({
     meta: [
-      { title: "Weekend Challenge — Lexora" },
+      { title: "Weekend Challenge — Lex★ra" },
       {
         name: "description",
-        content: "El reto de fin de semana de Lexora: 10 preguntas con tus propias palabras.",
+        content: "El reto de fin de semana de Lex★ra: 10 preguntas con tus propias palabras.",
       },
-      { property: "og:title", content: "Weekend Challenge — Lexora" },
+      { property: "og:title", content: "Weekend Challenge — Lex★ra" },
       {
         property: "og:description",
         content: "Pon a prueba tu vocabulario cada sábado y domingo con 10 preguntas.",

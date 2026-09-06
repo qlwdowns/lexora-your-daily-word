@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export function NeedsKeyNotice({
   title = "Configura tu clave de Gemini",
-  description = "Lexora usa tu propia clave de Gemini para crear tus palabras. Añádela una vez en Ajustes y listo.",
+  description = "Lex★ra usa tu propia clave de Gemini para crear tus palabras. Añádela una vez en Ajustes y listo.",
 }: {
   title?: string;
   description?: string;
