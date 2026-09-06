@@ -71,6 +71,12 @@ export function withCache(store: LexoraStore, scope: string): LexoraStore {
       cache.set(scopeKey(scope, "streak"), Promise.resolve(next));
       return next;
     },
+    restoreStreak: async () => {
+      const next = await store.restoreStreak();
+      invalidate(scope);
+      cache.set(scopeKey(scope, "streak"), Promise.resolve(next));
+      return next;
+    },
   };
   return wrapped;
 }
