@@ -262,15 +262,23 @@ function HomePage() {
             }}
           />
           {existing && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button asChild variant="secondary" className="rounded-xl">
-                <Link to="/mis-palabras">Ver mis palabras</Link>
-              </Button>
-              <Button asChild variant="ghost" className="rounded-xl">
-                <Link to="/repasar">Repasar ahora</Link>
-              </Button>
+            <div className="mt-5 space-y-3">
+              {existing.status === "learned" && (
+                <p className="text-sm text-muted-foreground">
+                  Esta es tu palabra de hoy. La próxima llega a medianoche.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="secondary" className="rounded-xl">
+                  <Link to="/mis-palabras">Ver mis palabras</Link>
+                </Button>
+                <Button asChild variant="ghost" className="rounded-xl">
+                  <Link to="/repasar">Repasar ahora</Link>
+                </Button>
+              </div>
             </div>
           )}
+
         </div>
       ) : (
         <NeedsKeyNotice />
