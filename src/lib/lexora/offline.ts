@@ -123,7 +123,11 @@ export function withOffline(
   }
 
   /** Runs a cloud read, mirroring the result; falls back to the device copy. */
-  async function read<T>(run: () => Promise<T>, save: (value: T) => void, fallback: () => T): Promise<T> {
+  async function read<T>(
+    run: () => Promise<T>,
+    save: (value: T) => void,
+    fallback: () => T | Promise<T>,
+  ): Promise<T> {
     if (!isOnline()) return fallback();
     try {
       const value = await run();
