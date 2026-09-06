@@ -128,19 +128,35 @@ function HomePage() {
       const list = await store.listWords();
       setWords(list);
       setLearnedCount(list.filter((w) => w.status === "learned").length);
+
+      if (status === "known") {
+        toast.success(`"${word.word}" va a "Ya las sabía". Buscando otra palabra…`);
+        const key = await store.getApiKey();
+        if (!key) {
+          setError("Añade tu clave de Gemini para generar otra palabra.");
+          return;
+        }
+        const used = await store.listUsedWords();
+        const exclusions = [...list.map((w) => w.word), ...used, word.word];
+        const generated = await generateDailyWord(key, exclusions, getLevels());
+        await store.saveDailyWord(day, generated);
+        setWord(generated);
+        void publishWidgetWord(generated);
+        return;
+      }
+
       setCelebrate(true);
       window.setTimeout(() => setCelebrate(false), 2200);
-      toast.success(
-        status === "learned"
-          ? `¡"${word.word}" guardada en Mis palabras!`
-          : `"${word.word}" va a "Ya las sabía".`,
+      toast.success(`¡"${word.word}" guardada en Mis palabras!`);
+    } catch (err) {
+      toast.error(
+        err instanceof GeminiError ? err.message : "No pudimos guardar la palabra. Inténtalo otra vez.",
       );
-    } catch {
-      toast.error("No pudimos guardar la palabra. Inténtalo otra vez.");
     } finally {
       setBusy(false);
     }
   };
+
 
   return (
     <AppShell>
@@ -246,15 +262,23 @@ function HomePage() {
             }}
           />
           {existing && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button asChild variant="secondary" className="rounded-xl">
-                <Link to="/mis-palabras">Ver mis palabras</Link>
-              </Button>
-              <Button asChild variant="ghost" className="rounded-xl">
-                <Link to="/repasar">Repasar ahora</Link>
-              </Button>
+            <div className="mt-5 space-y-3">
+              {existing.status === "learned" && (
+                <p className="text-sm text-muted-foreground">
+                  Esta es tu palabra de hoy. La próxima llega a medianoche.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="secondary" className="rounded-xl">
+                  <Link to="/mis-palabras">Ver mis palabras</Link>
+                </Button>
+                <Button asChild variant="ghost" className="rounded-xl">
+                  <Link to="/repasar">Repasar ahora</Link>
+                </Button>
+              </div>
             </div>
           )}
+
         </div>
       ) : (
         <NeedsKeyNotice />
