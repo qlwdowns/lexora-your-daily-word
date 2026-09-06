@@ -70,6 +70,7 @@ export function WordCard({
   onToggleFavorite,
   busy = false,
 }: WordCardProps) {
+  const [translated, setTranslated] = useState(false);
   return (
     <article className="animate-rise card-surface overflow-hidden">
       <div className="bg-hero text-hero-foreground relative px-6 pt-6 pb-7">
