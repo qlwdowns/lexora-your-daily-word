@@ -11,7 +11,7 @@ export function LexoraMark({ className = "h-9 w-9" }: { className?: string }) {
       <path
         d="M17 13v18h11"
         fill="none"
-        stroke="var(--color-primary-foreground)"
+        stroke="var(--color-hero-foreground)"
         strokeWidth="4.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -23,7 +23,7 @@ export function LexoraMark({ className = "h-9 w-9" }: { className?: string }) {
         height="16"
         rx="3"
         fill="none"
-        stroke="var(--color-primary-foreground)"
+        stroke="var(--color-hero-foreground)"
         strokeWidth="2.6"
         opacity="0.9"
       />
