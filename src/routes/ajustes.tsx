@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BrainCircuit, CheckCircle2, LogOut, Trash2, User } from "lucide-react";
+import { Bell, BrainCircuit, CheckCircle2, Cloud, Copy, LogOut, Trash2, User } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  BACKEND_SETUP_SQL,
+  clearBackendConfig,
+  getBackendConfig,
+  normalizeBackendUrl,
+  saveBackendConfig,
+  testBackend,
+} from "@/lib/lexora/byoBackend";
 import { AppShell } from "@/components/lexora/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +44,7 @@ export const Route = createFileRoute("/ajustes")({
 const REMINDER_KEY = "lexora.reminder";
 
 function SettingsPage() {
-  const { store, session, loading: authLoading, signOut } = useLexora();
+  const { store, session, loading: authLoading, hasBackend, signOut } = useLexora();
   const navigate = useNavigate();
   const [savedKey, setSavedKey] = useState("");
   const [input, setInput] = useState("");
@@ -43,6 +52,56 @@ function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderTime, setReminderTime] = useState("09:00");
+  const [backendUrl, setBackendUrl] = useState("");
+  const [backendKey, setBackendKey] = useState("");
+  const [showSql, setShowSql] = useState(false);
+  const [backendBusy, setBackendBusy] = useState(false);
+
+  useEffect(() => {
+    const config = getBackendConfig();
+    if (config) {
+      setBackendUrl(config.url);
+      setBackendKey(config.anonKey);
+    }
+  }, []);
+
+  const connectBackend = async () => {
+    const url = normalizeBackendUrl(backendUrl);
+    const anonKey = backendKey.trim();
+    if (!url || !anonKey) {
+      toast.error("Pega la dirección y la clave pública de tu proyecto.");
+      return;
+    }
+    setBackendBusy(true);
+    try {
+      await testBackend({ url, anonKey });
+      saveBackendConfig({ url, anonKey });
+      toast.success("¡Tu nube está conectada! Ya puedes crear tu cuenta.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No pudimos conectar con tu nube.");
+    } finally {
+      setBackendBusy(false);
+    }
+  };
+
+  const disconnectBackend = async () => {
+    await signOut();
+    clearBackendConfig();
+    setBackendUrl("");
+    setBackendKey("");
+    toast.success("Nube desconectada. Lexora sigue funcionando en este dispositivo.");
+  };
+
+  const copySql = async () => {
+    try {
+      await navigator.clipboard.writeText(BACKEND_SETUP_SQL);
+      toast.success("Código copiado. Pégalo en el SQL Editor de tu proyecto.");
+    } catch {
+      setShowSql(true);
+      toast.info("Copia el código manualmente desde el cuadro de abajo.");
+    }
+  };
+
 
   useEffect(() => {
     if (authLoading) return;
@@ -254,6 +313,120 @@ function SettingsPage() {
       <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+            <Cloud className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg font-bold">Tu propia nube</h2>
+              {hasBackend ? (
+                <Badge className="rounded-full border-0 bg-success/20 text-success">
+                  <CheckCircle2 className="mr-1 h-3 w-3" />
+                  Conectada
+                </Badge>
+              ) : (
+                <Badge variant="secondary" className="rounded-full">
+                  Sin conectar
+                </Badge>
+              )}
+            </div>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Sin conectar nada, Lexora guarda todo en este dispositivo y funciona igual. Si quieres
+              cuentas y sincronizar entre teléfonos, conecta tu propio proyecto gratuito: los datos
+              son tuyos y nunca pasan por mí.
+            </p>
+
+            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>
+                Crea una cuenta gratuita en supabase.com (no piden tarjeta) y un proyecto nuevo.
+              </li>
+              <li>Abre el SQL Editor, pega el código de preparación de aquí abajo y ejecútalo.</li>
+              <li>
+                En Project Settings → API copia la URL del proyecto y la clave pública (anon /
+                publishable) y pégalas aquí.
+              </li>
+            </ol>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => void copySql()} className="rounded-xl">
+                <Copy className="mr-1 h-4 w-4" />
+                Copiar código de preparación
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setShowSql((v) => !v)}
+                className="rounded-xl"
+              >
+                {showSql ? "Ocultar código" : "Ver código"}
+              </Button>
+            </div>
+
+            {showSql && (
+              <Textarea
+                readOnly
+                value={BACKEND_SETUP_SQL}
+                onFocus={(e) => e.currentTarget.select()}
+                className="mt-3 h-48 rounded-xl font-mono text-xs"
+                aria-label="Código de preparación"
+              />
+            )}
+
+            <div className="mt-4 space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="backend-url" className="text-xs">
+                  Dirección del proyecto
+                </Label>
+                <Input
+                  id="backend-url"
+                  value={backendUrl}
+                  onChange={(e) => setBackendUrl(e.target.value)}
+                  placeholder="https://xxxxxxxx.supabase.co"
+                  autoComplete="off"
+                  className="rounded-xl font-mono"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="backend-key" className="text-xs">
+                  Clave pública
+                </Label>
+                <Input
+                  id="backend-key"
+                  type="password"
+                  value={backendKey}
+                  onChange={(e) => setBackendKey(e.target.value)}
+                  placeholder="sb_publishable_... o eyJ..."
+                  autoComplete="off"
+                  className="rounded-xl font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                onClick={() => void connectBackend()}
+                disabled={backendBusy}
+                className="rounded-xl"
+              >
+                {hasBackend ? "Actualizar conexión" : "Conectar mi nube"}
+              </Button>
+              {hasBackend && (
+                <Button
+                  variant="ghost"
+                  onClick={() => void disconnectBackend()}
+                  disabled={backendBusy}
+                  className="rounded-xl text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />
+                  Desconectar
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <User className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -277,12 +450,15 @@ function SettingsPage() {
             ) : (
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Estás usando Lexora como invitado. Crea una cuenta y tu progreso se guardará y
-                  sincronizará (tu clave de Gemini nunca se comparte).
+                  {hasBackend
+                    ? "Estás usando Lexora sin cuenta. Crea una en tu propia nube y tu progreso se sincronizará (tu clave de Gemini nunca se copia)."
+                    : "Estás usando Lexora solo en este dispositivo, sin cuentas ni servidores. Para sincronizar, conecta tu propia nube arriba."}
                 </p>
-                <Button asChild className="mt-3 rounded-xl">
-                  <Link to="/auth">Crear cuenta o entrar</Link>
-                </Button>
+                {hasBackend && (
+                  <Button asChild className="mt-3 rounded-xl">
+                    <Link to="/auth">Crear cuenta o entrar</Link>
+                  </Button>
+                )}
               </>
             )}
           </div>
