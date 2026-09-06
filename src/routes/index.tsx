@@ -239,14 +239,13 @@ function HomePage() {
             busy={busy}
             onLearn={() => void act("learned")}
             onKnown={() => void act("known")}
-            onToggleFavorite={
-              existing
-                ? async () => {
-                    await store.toggleFavorite(word.word);
-                    setWords(await store.listWords());
-                  }
-                : undefined
-            }
+            onToggleFavorite={async () => {
+              if (!existing) await store.saveWord(word, "learned");
+              await store.toggleFavorite(word.word);
+              const list = await store.listWords();
+              setWords(list);
+              setLearnedCount(list.filter((w) => w.status === "learned").length);
+            }}
           />
           {existing && (
             <div className="mt-5 flex flex-wrap gap-2">
