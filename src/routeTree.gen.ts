@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AjustesRouteImport } from './routes/ajustes'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as MisPalabrasRouteImport } from './routes/mis-palabras'
+import { Route as ProgresoRouteImport } from './routes/progreso'
+import { Route as RepasarRouteImport } from './routes/repasar'
+import { Route as RetoRouteImport } from './routes/reto'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AjustesRoute = AjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MisPalabrasRoute = MisPalabrasRouteImport.update({
+  id: '/mis-palabras',
+  path: '/mis-palabras',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgresoRoute = ProgresoRouteImport.update({
+  id: '/progreso',
+  path: '/progreso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RepasarRoute = RepasarRouteImport.update({
+  id: '/repasar',
+  path: '/repasar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RetoRoute = RetoRouteImport.update({
+  id: '/reto',
+  path: '/reto',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/progreso': typeof ProgresoRoute
+  '/repasar': typeof RepasarRoute
+  '/reto': typeof RetoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/progreso': typeof ProgresoRoute
+  '/repasar': typeof RepasarRoute
+  '/reto': typeof RetoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
+  '/mis-palabras': typeof MisPalabrasRoute
+  '/progreso': typeof ProgresoRoute
+  '/repasar': typeof RepasarRoute
+  '/reto': typeof RetoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/mis-palabras'
+    | '/progreso'
+    | '/repasar'
+    | '/reto'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/mis-palabras'
+    | '/progreso'
+    | '/repasar'
+    | '/reto'
+  id:
+    | '__root__'
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/mis-palabras'
+    | '/progreso'
+    | '/repasar'
+    | '/reto'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AjustesRoute: typeof AjustesRoute
+  AuthRoute: typeof AuthRoute
+  MisPalabrasRoute: typeof MisPalabrasRoute
+  ProgresoRoute: typeof ProgresoRoute
+  RepasarRoute: typeof RepasarRoute
+  RetoRoute: typeof RetoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ajustes': {
+      id: '/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AjustesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mis-palabras': {
+      id: '/mis-palabras'
+      path: '/mis-palabras'
+      fullPath: '/mis-palabras'
+      preLoaderRoute: typeof MisPalabrasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progreso': {
+      id: '/progreso'
+      path: '/progreso'
+      fullPath: '/progreso'
+      preLoaderRoute: typeof ProgresoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/repasar': {
+      id: '/repasar'
+      path: '/repasar'
+      fullPath: '/repasar'
+      preLoaderRoute: typeof RepasarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reto': {
+      id: '/reto'
+      path: '/reto'
+      fullPath: '/reto'
+      preLoaderRoute: typeof RetoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AjustesRoute: AjustesRoute,
+  AuthRoute: AuthRoute,
+  MisPalabrasRoute: MisPalabrasRoute,
+  ProgresoRoute: ProgresoRoute,
+  RepasarRoute: RepasarRoute,
+  RetoRoute: RetoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

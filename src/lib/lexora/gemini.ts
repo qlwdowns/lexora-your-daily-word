@@ -1,0 +1,218 @@
+import type { QuizQuestion, WordData } from "./types";
+
+const MODEL = "gemini-2.0-flash";
+const ENDPOINT = (model: string) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+export class GeminiError extends Error {
+  kind: "missing_key" | "invalid_key" | "quota" | "network" | "invalid_response";
+  constructor(kind: GeminiError["kind"], message: string) {
+    super(message);
+    this.kind = kind;
+    this.name = "GeminiError";
+  }
+}
+
+const WORD_PROMPT = `You are the vocabulary engine for Lexora.
+
+Generate exactly ONE useful English word for an intermediate learner.
+Target level: B1-B2, with occasional C1 vocabulary.
+
+The word must be genuinely useful in:
+- real conversations
+- writing
+- media
+- studying
+- work
+- everyday communication
+
+Avoid:
+- beginner vocabulary
+- extremely obscure words
+- archaic vocabulary
+- unnecessarily difficult words
+- words from the exclusion list
+
+Never select an excluded word.
+Priority: UTILITY > NATURALNESS > DIFFICULTY.
+
+Return JSON only, with these fields:
+word, pronunciation (IPA between slashes), part_of_speech, level (B1|B2|C1),
+meaning_es, definition_en, example_en, example_es, synonyms (array of strings),
+common_collocations (array of strings), why_useful, difficulty (integer 1-10).
+meaning_es, example_es and nothing else must be in Spanish.`;
+
+async function callGemini(apiKey: string, prompt: string): Promise<string> {
+  if (!apiKey) throw new GeminiError("missing_key", "No hay API key de Gemini configurada.");
+  let res: Response;
+  try {
+    res = await fetch(ENDPOINT(MODEL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 1, responseMimeType: "application/json" },
+      }),
+    });
+  } catch {
+    throw new GeminiError("network", "No se pudo conectar con Gemini. Revisa tu conexión.");
+  }
+
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      throw new GeminiError("invalid_key", "La API key de Gemini no es válida o no tiene permisos.");
+    }
+    if (res.status === 429) {
+      throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
+    }
+    throw new GeminiError("network", `Gemini respondió con un error (${res.status}).`);
+  }
+
+  const json = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  if (!text.trim()) throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
+  return text;
+}
+
+function parseJson(raw: string): unknown {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?/i, "")
+    .replace(/```$/, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.search(/[[{]/);
+    const end = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        /* fallthrough */
+      }
+    }
+    throw new GeminiError("invalid_response", "La respuesta de Gemini no es un JSON válido.");
+  }
+}
+
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v): v is string => typeof v === "string" && v.trim().length > 0).slice(0, 6);
+}
+
+export function validateWord(input: unknown): WordData {
+  if (typeof input !== "object" || input === null) {
+    throw new GeminiError("invalid_response", "La palabra recibida no tiene el formato esperado.");
+  }
+  const o = input as Record<string, unknown>;
+  const str = (key: string): string => (typeof o[key] === "string" ? (o[key] as string).trim() : "");
+  const word = str("word");
+  const required = ["word", "meaning_es", "definition_en", "example_en", "example_es"];
+  for (const key of required) {
+    if (!str(key)) {
+      throw new GeminiError("invalid_response", "La palabra recibida está incompleta.");
+    }
+  }
+  if (!/^[a-zA-Z][a-zA-Z' -]{1,30}$/.test(word)) {
+    throw new GeminiError("invalid_response", "La palabra recibida no es válida.");
+  }
+  const levelRaw = str("level").toUpperCase();
+  const level = levelRaw === "B1" || levelRaw === "C1" ? levelRaw : "B2";
+  const difficultyRaw = Number(o["difficulty"]);
+  const difficulty = Number.isFinite(difficultyRaw)
+    ? Math.min(10, Math.max(1, Math.round(difficultyRaw)))
+    : 5;
+
+  return {
+    word: word.toLowerCase(),
+    pronunciation: str("pronunciation") || `/${word.toLowerCase()}/`,
+    part_of_speech: str("part_of_speech") || "word",
+    level,
+    meaning_es: str("meaning_es"),
+    definition_en: str("definition_en"),
+    example_en: str("example_en"),
+    example_es: str("example_es"),
+    synonyms: asStringArray(o["synonyms"]),
+    common_collocations: asStringArray(o["common_collocations"]),
+    why_useful: str("why_useful") || "Palabra frecuente en conversaciones y textos reales.",
+    difficulty,
+  };
+}
+
+export async function generateDailyWord(apiKey: string, exclusions: string[]): Promise<WordData> {
+  const list = exclusions.slice(0, 300).join(", ");
+  const prompt = `${WORD_PROMPT}\n\nExclusion list (never return any of these): ${list || "(empty)"}\nRandom seed: ${Math.random().toString(36).slice(2)}`;
+  const raw = await callGemini(apiKey, prompt);
+  const word = validateWord(parseJson(raw));
+  if (exclusions.some((w) => w.toLowerCase() === word.word)) {
+    const retry = await callGemini(
+      apiKey,
+      `${prompt}\nThe word "${word.word}" is excluded. Return a different one.`,
+    );
+    const second = validateWord(parseJson(retry));
+    if (exclusions.some((w) => w.toLowerCase() === second.word)) {
+      throw new GeminiError("invalid_response", "Gemini repitió una palabra ya conocida.");
+    }
+    return second;
+  }
+  return word;
+}
+
+export async function testApiKey(apiKey: string): Promise<boolean> {
+  const raw = await callGemini(apiKey, 'Return JSON only: {"ok": true}');
+  const parsed = parseJson(raw) as Record<string, unknown>;
+  return Boolean(parsed && "ok" in parsed);
+}
+
+export async function generateQuiz(
+  apiKey: string,
+  words: { word: string; meaning_es: string; level: string }[],
+): Promise<QuizQuestion[]> {
+  const pool = words
+    .slice(0, 20)
+    .map((w) => `${w.word} (${w.level}) = ${w.meaning_es}`)
+    .join("; ");
+  const prompt = `You are the quiz engine for Lexora, an English vocabulary app for Spanish speakers.
+Create exactly 10 multiple-choice questions using mainly these words the learner has already seen: ${pool}.
+Each question tests meaning, collocation or usage in context. Questions and options in English or Spanish as appropriate.
+Return JSON only: an array of 10 objects with fields:
+question (string), options (array of exactly 4 strings), correct_index (0-3),
+explanation (short, in Spanish), word (the target English word).`;
+  const raw = await callGemini(apiKey, prompt);
+  const parsed = parseJson(raw);
+  const arr = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray((parsed as Record<string, unknown>)?.["questions"])
+      ? ((parsed as Record<string, unknown>)["questions"] as unknown[])
+      : [];
+  const questions: QuizQuestion[] = [];
+  for (const item of arr) {
+    if (typeof item !== "object" || item === null) continue;
+    const o = item as Record<string, unknown>;
+    const options = asStringArray(o["options"]);
+    const idx = Number(o["correct_index"]);
+    if (
+      typeof o["question"] !== "string" ||
+      options.length !== 4 ||
+      !Number.isInteger(idx) ||
+      idx < 0 ||
+      idx > 3
+    ) {
+      continue;
+    }
+    questions.push({
+      question: o["question"],
+      options,
+      correct_index: idx,
+      explanation: typeof o["explanation"] === "string" ? o["explanation"] : "",
+      word: typeof o["word"] === "string" ? o["word"] : "",
+    });
+  }
+  if (questions.length < 4) {
+    throw new GeminiError("invalid_response", "Gemini no devolvió preguntas válidas.");
+  }
+  return questions.slice(0, 10);
+}

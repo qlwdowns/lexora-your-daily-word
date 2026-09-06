@@ -1,0 +1,14 @@
+{
+  "name": "Lexora — Tu palabra. Cada día.",
+  "short_name": "Lexora",
+  "description": "Aprende una palabra útil de inglés cada día, con repaso y retos de fin de semana.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1b26",
+  "theme_color": "#0d1b26",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
