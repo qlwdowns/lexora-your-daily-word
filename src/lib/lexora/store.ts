@@ -4,7 +4,7 @@ import { todayKey } from "./types";
 import { clearLexoraCache, withCache } from "./cache";
 import { requireBackendClient } from "./byoBackend";
 import { withOffline } from "./offline";
-import { emptyLocal, mirrorKey, readLocal, writeLocal } from "./local";
+import { emptyLocal, mirrorKey, readLocal, writeLocal, type LocalState } from "./local";
 
 /** The shared Lexora cloud. */
 function db() {
