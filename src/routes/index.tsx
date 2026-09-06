@@ -9,6 +9,7 @@ import { NeedsKeyNotice } from "@/components/lexora/NeedsKeyNotice";
 import { Button } from "@/components/ui/button";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, generateDailyWord } from "@/lib/lexora/gemini";
+import { publishWidgetWord } from "@/lib/lexora/widget";
 import { isWeekend, todayKey, type UserWord, type WordData } from "@/lib/lexora/types";
 
 export const Route = createFileRoute("/")({
@@ -60,6 +61,7 @@ function HomePage() {
 
       if (daily) {
         setWord(daily);
+        void publishWidgetWord(daily);
         return;
       }
       if (!key) {
@@ -70,6 +72,7 @@ function HomePage() {
       const generated = await generateDailyWord(key, exclusions);
       await store.saveDailyWord(day, generated);
       setWord(generated);
+      void publishWidgetWord(generated);
     } catch (err) {
       setWord(null);
       setError(
