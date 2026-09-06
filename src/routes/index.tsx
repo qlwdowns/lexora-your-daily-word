@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
+import { BookOpen, CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
 import { WordCard, WordCardSkeleton } from "@/components/lexora/WordCard";
 import { StreakPill } from "@/components/lexora/StreakPill";
 import { NeedsKeyNotice } from "@/components/lexora/NeedsKeyNotice";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, generateDailyWord } from "@/lib/lexora/gemini";
 import { publishWidgetWord } from "@/lib/lexora/widget";
@@ -39,6 +40,8 @@ function HomePage() {
   const { store, session, loading: authLoading } = useLexora();
   const [word, setWord] = useState<WordData | null>(null);
   const [words, setWords] = useState<UserWord[]>([]);
+  const [yesterdayWord, setYesterdayWord] = useState<WordData | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [streak, setStreak] = useState(0);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
