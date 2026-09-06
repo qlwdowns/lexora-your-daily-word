@@ -27,14 +27,25 @@ export async function scheduleDailyReminder(time: string): Promise<boolean> {
     const permission = await local.requestPermissions();
     if (permission.display !== "granted") return false;
     await local.cancel({ notifications: [{ id: REMINDER_ID }] });
+    const widget = readWidgetWord();
     await local.schedule({
       notifications: [
         {
           id: REMINDER_ID,
-          title: "Lexora",
-          body: "Tu palabra de hoy te está esperando.",
+          title: widget ? `Lexora · ${widget.word}` : "Lexora · tu palabra de hoy",
+          body: widget
+            ? `${widget.word} — ${widget.meaning_es}. Ábrela y suma un día a tu racha.`
+            : "Una palabra nueva te espera. Ábrela y suma un día a tu racha.",
+          largeBody: widget
+            ? `Hoy toca "${widget.word}": ${widget.meaning_es}. Escúchala, mira su ejemplo y guárdala en tus palabras.`
+            : undefined,
+          summaryText: "Palabra del día",
+          smallIcon: "ic_stat_icon",
+          channelId: CHANNEL_ID,
+          group: "lexora_daily",
+          autoCancel: true,
+          ongoing: false,
           schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
-smallIcon: "ic_stat_icon",
         },
       ],
     });
