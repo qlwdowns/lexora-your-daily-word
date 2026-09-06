@@ -1,8 +1,13 @@
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/db()/types";
 import type { StreakState, TestResult, UserWord, WordData, WordStatus } from "./types";
 import { todayKey } from "./types";
 import { clearLexoraCache, withCache } from "./cache";
+import { requireBackendClient } from "./byoBackend";
+
+/** The user's own backend project (configured in Settings). */
+function db() {
+  return requireBackendClient();
+}
 
 const GUEST_KEY = "lexora.guest.v1";
 const GUEST_API_KEY = "lexora.gemini.key";
@@ -195,7 +200,7 @@ function cloudStore(userId: string): LexoraStore {
   return {
     isGuest: false,
     async getApiKey() {
-      const { data } = await supabase
+      const { data } = await db()
         .from("ai_settings")
         .select("gemini_api_key")
         .eq("user_id", userId)
@@ -203,17 +208,17 @@ function cloudStore(userId: string): LexoraStore {
       return data?.gemini_api_key ?? "";
     },
     async setApiKey(key) {
-      const { error } = await supabase
+      const { error } = await db()
         .from("ai_settings")
         .upsert({ user_id: userId, gemini_api_key: key, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
     async clearApiKey() {
-      const { error } = await supabase.from("ai_settings").delete().eq("user_id", userId);
+      const { error } = await db().from("ai_settings").delete().eq("user_id", userId);
       if (error) throw error;
     },
     async getDailyWord(day) {
-      const { data } = await supabase
+      const { data } = await db()
         .from("daily_words")
         .select("data")
         .eq("user_id", userId)
@@ -222,7 +227,7 @@ function cloudStore(userId: string): LexoraStore {
       return (data?.data as WordData | undefined) ?? null;
     },
     async saveDailyWord(day, word) {
-      const { error } = await supabase
+      const { error } = await db()
         .from("daily_words")
         .upsert(
           { user_id: userId, day, word: word.word, data: toJson(word) },
@@ -231,7 +236,7 @@ function cloudStore(userId: string): LexoraStore {
       if (error) throw error;
     },
     async listWords() {
-      const { data, error } = await supabase
+      const { data, error } = await db()
         .from("user_words")
         .select("word,status,level,difficulty,favorite,data,review_stage,review_at,created_at")
         .eq("user_id", userId)
@@ -240,7 +245,7 @@ function cloudStore(userId: string): LexoraStore {
       return (data ?? []).map((row) => rowToWord(row as Row));
     },
     async saveWord(data, status) {
-      const { error } = await supabase.from("user_words").upsert(
+      const { error } = await db().from("user_words").upsert(
         {
           user_id: userId,
           word: data.word,
@@ -256,13 +261,13 @@ function cloudStore(userId: string): LexoraStore {
       if (error) throw error;
     },
     async toggleFavorite(word) {
-      const { data } = await supabase
+      const { data } = await db()
         .from("user_words")
         .select("favorite")
         .eq("user_id", userId)
         .eq("word", word)
         .maybeSingle();
-      const { error } = await supabase
+      const { error } = await db()
         .from("user_words")
         .update({ favorite: !data?.favorite })
         .eq("user_id", userId)
@@ -270,14 +275,14 @@ function cloudStore(userId: string): LexoraStore {
       if (error) throw error;
     },
     async reviewWord(word, remembered) {
-      const { data } = await supabase
+      const { data } = await db()
         .from("user_words")
         .select("review_stage")
         .eq("user_id", userId)
         .eq("word", word)
         .maybeSingle();
       const stage = remembered ? (data?.review_stage ?? 0) + 1 : 0;
-      const { error } = await supabase
+      const { error } = await db()
         .from("user_words")
         .update({ review_stage: stage, review_at: nextReviewAt(stage) })
         .eq("user_id", userId)
@@ -285,7 +290,7 @@ function cloudStore(userId: string): LexoraStore {
       if (error) throw error;
     },
     async listTests() {
-      const { data, error } = await supabase
+      const { data, error } = await db()
         .from("tests")
         .select("id,score,total,weak_words,created_at")
         .eq("user_id", userId)
@@ -294,11 +299,11 @@ function cloudStore(userId: string): LexoraStore {
       return (data ?? []) as TestResult[];
     },
     async saveTest(result) {
-      const { error } = await supabase.from("tests").insert({ user_id: userId, ...result });
+      const { error } = await db().from("tests").insert({ user_id: userId, ...result });
       if (error) throw error;
     },
     async getStreak() {
-      const { data } = await supabase
+      const { data } = await db()
         .from("streaks")
         .select("current_streak,best_streak,last_active")
         .eq("user_id", userId)
@@ -309,7 +314,7 @@ function cloudStore(userId: string): LexoraStore {
       const current = await this.getStreak();
       const next = computeStreak(current);
       if (next !== current) {
-        await supabase.from("streaks").upsert({
+        await db().from("streaks").upsert({
           user_id: userId,
           ...next,
           updated_at: new Date().toISOString(),
@@ -363,7 +368,7 @@ export async function migrateGuestProgress(userId: string): Promise<boolean> {
   try {
     const streak = state.streak;
     if (streak.last_active) {
-      await supabase.from("streaks").upsert({
+      await db().from("streaks").upsert({
         user_id: userId,
         current_streak: streak.current_streak,
         best_streak: streak.best_streak,
