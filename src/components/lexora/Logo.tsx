@@ -1,6 +1,6 @@
 export function LexoraMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Lexora">
+    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Lex★ra">
       <defs>
         <linearGradient id="lexora-mark" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="var(--color-primary)" />
