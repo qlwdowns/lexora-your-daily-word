@@ -1,4 +1,5 @@
-import { Check, Heart, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { Check, Heart, Languages, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
 import type { WordData } from "@/lib/lexora/types";
 import { speak } from "@/lib/lexora/tts";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ export function WordCard({
   onToggleFavorite,
   busy = false,
 }: WordCardProps) {
+  const [translated, setTranslated] = useState(false);
   return (
     <article className="animate-rise card-surface overflow-hidden">
       <div className="bg-hero text-hero-foreground relative px-6 pt-6 pb-7">
@@ -120,8 +122,23 @@ export function WordCard({
 
       <div className="space-y-4 px-5 py-5 sm:px-6">
         <section className="info-block">
-          <h2 className="block-label">Definición</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="block-label">Definición</h2>
+            <button
+              onClick={() => setTranslated((v) => !v)}
+              aria-pressed={translated}
+              className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold tracking-wide text-primary uppercase transition-colors hover:bg-primary/10"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {translated ? "English" : "Traducir"}
+            </button>
+          </div>
           <p className="mt-2 text-[15px] text-foreground">{word.definition_en}</p>
+          {translated && (
+            <p className="mt-2 border-t border-border pt-2 text-[15px] text-muted-foreground">
+              {word.definition_es || word.meaning_es}
+            </p>
+          )}
         </section>
 
         <section className="info-block">

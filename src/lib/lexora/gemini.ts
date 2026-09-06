@@ -50,11 +50,19 @@ Avoid:
 Never select an excluded word.
 Priority: UTILITY > NATURALNESS > DIFFICULTY.
 
+CRITICAL level consistency: the example sentence and every collocation must use
+ONLY vocabulary and grammar at or below the word's own level. An A1 or A2 word must
+appear in a very simple sentence with basic everyday words (no B2/C1 vocabulary
+around it). A B1/B2 word uses intermediate but natural language. Only a C1 word may
+sit in an advanced sentence. The same rule applies to synonyms: keep them close to
+the word's level so the learner can actually understand them.
+
 Return JSON only, with these fields:
 word, pronunciation (IPA between slashes), part_of_speech, level (one of ${list}),
-meaning_es, definition_en, example_en, example_es, synonyms (array of strings),
+meaning_es, definition_en, definition_es, example_en, example_es, synonyms (array of strings),
 common_collocations (array of strings), why_useful, difficulty (integer 1-10).
-meaning_es, example_es and nothing else must be in Spanish.`;
+definition_es is a natural Spanish translation of definition_en.
+meaning_es, definition_es, example_es and why_useful must be in Spanish; everything else in English.`;
 }
 
 async function requestModel(apiKey: string, model: string, prompt: string): Promise<Response> {
@@ -201,6 +209,7 @@ export function validateWord(input: unknown): WordData {
     level,
     meaning_es: str("meaning_es"),
     definition_en: str("definition_en"),
+    ...(str("definition_es") ? { definition_es: str("definition_es") } : {}),
     example_en: str("example_en"),
     example_es: str("example_es"),
     synonyms: asStringArray(o["synonyms"]),

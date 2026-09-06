@@ -17,6 +17,8 @@ export interface WordData {
   level: Level;
   meaning_es: string;
   definition_en: string;
+  /** Traducción al español de la definición (opcional en palabras antiguas). */
+  definition_es?: string;
   example_en: string;
   example_es: string;
   synonyms: string[];
