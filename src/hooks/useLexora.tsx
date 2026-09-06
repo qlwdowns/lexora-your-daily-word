@@ -15,7 +15,14 @@ interface LexoraContextValue {
   signOut: () => Promise<void>;
 }
 
-const LexoraContext = createContext<LexoraContextValue | null>(null);
+// Keep a single context instance even if this module is evaluated more than once
+// (dev hot-reload / duplicated chunks), otherwise consumers see a null context.
+const globalScope = globalThis as typeof globalThis & {
+  __lexoraContext?: React.Context<LexoraContextValue | null>;
+};
+const LexoraContext =
+  globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
+globalScope.__lexoraContext = LexoraContext;
 
 export function LexoraProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
