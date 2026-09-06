@@ -1,4 +1,4 @@
-import type { Json } from "@/integrations/db()/types";
+import type { Json } from "@/integrations/supabase/types";
 import type { StreakState, TestResult, UserWord, WordData, WordStatus } from "./types";
 import { todayKey } from "./types";
 import { clearLexoraCache, withCache } from "./cache";
