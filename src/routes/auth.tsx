@@ -2,13 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+import { requireBackendClient } from "@/lib/lexora/byoBackend";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LexoraLogo } from "@/components/lexora/Logo";
-import { isNativePlatform } from "@/lib/lexora/platform";
 import { useLexora } from "@/hooks/useLexora";
 
 export const Route = createFileRoute("/auth")({
@@ -31,14 +29,12 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { session } = useLexora();
+  const { session, hasBackend } = useLexora();
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [native, setNative] = useState(false);
 
-  useEffect(() => setNative(isNativePlatform()), []);
   useEffect(() => {
     if (session) void navigate({ to: "/", replace: true });
   }, [session, navigate]);
@@ -48,7 +44,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { error } = await requireBackendClient().auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
@@ -56,7 +52,7 @@ function AuthPage() {
         if (error) throw error;
         toast.success("¡Cuenta creada! Tu progreso local se ha guardado en tu cuenta.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await requireBackendClient().auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("¡Bienvenido de nuevo!");
       }
@@ -70,23 +66,6 @@ function AuthPage() {
             ? "Ese email ya tiene cuenta. Inicia sesión."
             : message,
       );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const google = async () => {
-    setBusy(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) {
-        toast.error("No se pudo entrar con Google.");
-        return;
-      }
-      if (result.redirected) return;
-      void navigate({ to: "/" });
     } finally {
       setBusy(false);
     }
@@ -109,8 +88,18 @@ function AuthPage() {
             {mode === "signup" ? "Crea tu cuenta" : "Bienvenido de nuevo"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Guarda tu progreso y sincronízalo en todos tus dispositivos.
+            Las cuentas viven en tu propia nube: nadie más guarda tus datos.
           </p>
+
+          {!hasBackend && (
+            <div className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+              Primero conecta tu propia nube en Ajustes. Mientras tanto, Lexora funciona en este
+              dispositivo sin necesidad de cuenta.
+              <Button asChild variant="secondary" className="mt-3 w-full rounded-xl">
+                <Link to="/ajustes">Ir a Ajustes</Link>
+              </Button>
+            </div>
+          )}
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2">
@@ -138,29 +127,15 @@ function AuthPage() {
                 className="rounded-xl"
               />
             </div>
-            <Button type="submit" size="lg" disabled={busy} className="w-full rounded-xl">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={busy || !hasBackend}
+              className="w-full rounded-xl"
+            >
               {mode === "signup" ? "Crear cuenta" : "Entrar"}
             </Button>
           </form>
-
-          {!native && (
-            <>
-              <div className="my-5 flex items-center gap-3">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-xs text-muted-foreground">o</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <Button
-                variant="secondary"
-                size="lg"
-                disabled={busy}
-                onClick={() => void google()}
-                className="w-full rounded-xl"
-              >
-                Continuar con Google
-              </Button>
-            </>
-          )}
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "signup" ? "¿Ya tienes cuenta?" : "¿Aún no tienes cuenta?"}{" "}
