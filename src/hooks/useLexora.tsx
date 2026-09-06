@@ -33,12 +33,6 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const client = getBackendClient();
-    if (!client) {
-      clearLexoraCache();
-      setSession(null);
-      setLoading(false);
-      return;
-    }
     let mounted = true;
     setLoading(true);
     client.auth.getSession().then(({ data }) => {
@@ -62,13 +56,14 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user?.id ?? null;
   const store = useMemo(() => getStore(userId), [userId]);
-  const hasBackend = useMemo(() => getBackendClient() !== null, [backendVersion]);
+  const hasBackend = true;
 
   const signOut = useCallback(async () => {
-    await getBackendClient()?.auth.signOut();
+    await getBackendClient().auth.signOut();
     clearLexoraCache();
     setSession(null);
   }, []);
+
 
   const value = useMemo(
     () => ({ session, userId, loading, hasBackend, store, signOut }),
