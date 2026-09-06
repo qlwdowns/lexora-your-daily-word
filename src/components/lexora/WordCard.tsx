@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, Heart, Languages, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
 import type { WordData } from "@/lib/lexora/types";
 import { speak } from "@/lib/lexora/tts";
+import { translateDefinition } from "@/lib/lexora/gemini";
+import { useLexora } from "@/hooks/useLexora";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,7 +72,32 @@ export function WordCard({
   onToggleFavorite,
   busy = false,
 }: WordCardProps) {
+  const { store } = useLexora();
   const [translated, setTranslated] = useState(false);
+  const [liveTranslation, setLiveTranslation] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+
+  const definitionEs = word.definition_es || liveTranslation;
+
+  const toggleTranslated = async () => {
+    if (translated) {
+      setTranslated(false);
+      return;
+    }
+    setTranslated(true);
+    if (!definitionEs && !translating) {
+      setTranslating(true);
+      try {
+        const key = await store.getApiKey();
+        const es = await translateDefinition(key, word.definition_en);
+        setLiveTranslation(es);
+      } catch {
+        setLiveTranslation(word.meaning_es);
+      } finally {
+        setTranslating(false);
+      }
+    }
+  };
   return (
     <article className="animate-rise card-surface overflow-hidden">
       <div className="bg-hero text-hero-foreground relative px-6 pt-6 pb-7">
@@ -125,7 +152,7 @@ export function WordCard({
           <div className="flex items-start justify-between gap-3">
             <h2 className="block-label">Definición</h2>
             <button
-              onClick={() => setTranslated((v) => !v)}
+              onClick={() => void toggleTranslated()}
               aria-pressed={translated}
               className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold tracking-wide text-primary uppercase transition-colors hover:bg-primary/10"
             >
@@ -134,7 +161,11 @@ export function WordCard({
             </button>
           </div>
           <p className="mt-2 text-[15px] text-foreground">
-            {translated ? word.definition_es || word.meaning_es : word.definition_en}
+            {translated
+              ? translating && !definitionEs
+                ? "Traduciendo…"
+                : definitionEs || word.meaning_es
+              : word.definition_en}
           </p>
         </section>
 

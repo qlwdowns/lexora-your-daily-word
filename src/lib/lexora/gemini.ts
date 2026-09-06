@@ -219,6 +219,13 @@ export function validateWord(input: unknown): WordData {
   };
 }
 
+/** Translate a single English definition into natural Spanish (for older words without definition_es). */
+export async function translateDefinition(apiKey: string, definitionEn: string): Promise<string> {
+  const prompt = `Translate this English dictionary definition into natural, simple Spanish. Reply with the Spanish translation only, no quotes, no extra text.\n\n${definitionEn}`;
+  const raw = await callGemini(apiKey, prompt);
+  return raw.replace(/^["'\s]+|["'\s]+$/g, "").trim();
+}
+
 export async function generateDailyWord(
   apiKey: string,
   exclusions: string[],
