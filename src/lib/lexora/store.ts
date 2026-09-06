@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { StreakState, TestResult, UserWord, WordData, WordStatus } from "./types";
 import { todayKey } from "./types";
+import { clearLexoraCache, withCache } from "./cache";
 
 const GUEST_KEY = "lexora.guest.v1";
 const GUEST_API_KEY = "lexora.gemini.key";
@@ -319,8 +320,15 @@ function cloudStore(userId: string): LexoraStore {
   };
 }
 
+const storeCache = new Map<string, LexoraStore>();
+
 export function getStore(userId: string | null): LexoraStore {
-  return userId ? cloudStore(userId) : guestStore();
+  const scope = userId ?? "guest";
+  const existing = storeCache.get(scope);
+  if (existing) return existing;
+  const store = withCache(userId ? cloudStore(userId) : guestStore(), scope);
+  storeCache.set(scope, store);
+  return store;
 }
 
 /** Moves guest progress (never the API key) into the signed-in account. */
@@ -367,6 +375,7 @@ export async function migrateGuestProgress(userId: string): Promise<boolean> {
     /* keep going */
   }
   writeGuest(emptyGuest());
+  clearLexoraCache();
   return true;
 }
 
