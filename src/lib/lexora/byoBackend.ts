@@ -2,14 +2,19 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 /**
- * Bring-your-own backend: the user connects their OWN free database/auth
- * project by pasting its URL and public key in Settings. Lexora never depends
- * on a shared cloud, and the credentials stay in this browser only.
+ * Shared Lexora cloud: every account and all progress live in this project.
+ * A different project can still be pointed at from Settings (advanced), but the
+ * default is always the shared cloud — accounts are never device-only.
  */
 export interface BackendConfig {
   url: string;
   anonKey: string;
 }
+
+export const DEFAULT_BACKEND: BackendConfig = {
+  url: "https://rwzvjaezwvjdbjdlhkcy.supabase.co",
+  anonKey: "sb_publishable_Mep31uFRiNPq3VjM6BaZCw_FHwPjg6K",
+};
 
 const CONFIG_KEY = "lexora.backend.v1";
 const AUTH_STORAGE_KEY = "lexora.backend.auth";
@@ -19,22 +24,38 @@ export type LexoraClient = SupabaseClient<Database>;
 let cached: { signature: string; client: LexoraClient } | null = null;
 const listeners = new Set<() => void>();
 
-export function getBackendConfig(): BackendConfig | null {
-  if (typeof window === "undefined") return null;
+export function getBackendConfig(): BackendConfig {
+  if (typeof window === "undefined") return DEFAULT_BACKEND;
   try {
     const raw = window.localStorage.getItem(CONFIG_KEY);
-    if (!raw) return null;
+    if (!raw) return DEFAULT_BACKEND;
     const parsed = JSON.parse(raw) as Partial<BackendConfig>;
-    if (!parsed.url || !parsed.anonKey) return null;
+    if (!parsed.url || !parsed.anonKey) return DEFAULT_BACKEND;
     return { url: parsed.url, anonKey: parsed.anonKey };
   } catch {
-    return null;
+    return DEFAULT_BACKEND;
   }
 }
 
 export function hasBackend(): boolean {
-  return getBackendConfig() !== null;
+  return true;
 }
+
+/** New-format `sb_publishable_*` keys are opaque, not JWTs: send only `apikey`. */
+function backendFetch(key: string): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(
+      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+    );
+    if (init?.headers) new Headers(init.headers).forEach((v, k) => headers.set(k, v));
+    if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+      headers.delete("Authorization");
+    }
+    headers.set("apikey", key);
+    return fetch(input, { ...init, headers });
+  };
+}
+
 
 export function normalizeBackendUrl(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, "");
