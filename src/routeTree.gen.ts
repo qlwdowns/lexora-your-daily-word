@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as MisPalabrasRouteImport } from './routes/mis-palabras'
 import { Route as ProgresoRouteImport } from './routes/progreso'
 import { Route as RepasarRouteImport } from './routes/repasar'
@@ -18,6 +19,11 @@ import { Route as RetoRouteImport } from './routes/reto'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AjustesRoute = AjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MisPalabrasRoute = MisPalabrasRouteImport.update({
@@ -43,6 +49,7 @@ const RetoRoute = RetoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -65,14 +74,23 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/mis-palabras' | '/progreso' | '/repasar' | '/reto'
+  fullPaths:
+    '/' | '/ajustes' | '/mis-palabras' | '/progreso' | '/repasar' | '/reto'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/mis-palabras' | '/progreso' | '/repasar' | '/reto'
-  id: '__root__' | '/' | '/mis-palabras' | '/progreso' | '/repasar' | '/reto'
+  to: '/' | '/ajustes' | '/mis-palabras' | '/progreso' | '/repasar' | '/reto'
+  id:
+    | '__root__'
+    | '/'
+    | '/ajustes'
+    | '/mis-palabras'
+    | '/progreso'
+    | '/repasar'
+    | '/reto'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AjustesRoute: typeof AjustesRoute
   MisPalabrasRoute: typeof MisPalabrasRoute
   ProgresoRoute: typeof ProgresoRoute
   RepasarRoute: typeof RepasarRoute
@@ -86,6 +104,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ajustes': {
+      id: '/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AjustesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mis-palabras': {
@@ -121,6 +146,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AjustesRoute: AjustesRoute,
   MisPalabrasRoute: MisPalabrasRoute,
   ProgresoRoute: ProgresoRoute,
   RepasarRoute: RepasarRoute,
