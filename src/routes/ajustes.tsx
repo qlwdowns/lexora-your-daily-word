@@ -21,8 +21,7 @@ export const Route = createFileRoute("/ajustes")({
       { title: "Ajustes — Lexora" },
       {
         name: "description",
-        content:
-          "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lexora.",
+        content: "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lexora.",
       },
       { property: "og:title", content: "Ajustes — Lexora" },
       {
@@ -56,7 +55,6 @@ function SettingsPage() {
       toast.info("Copia el código manualmente desde el cuadro de abajo.");
     }
   };
-
 
   useEffect(() => {
     if (authLoading) return;
@@ -150,7 +148,9 @@ function SettingsPage() {
     <AppShell>
       <header className="mb-5">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Ajustes</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Tu cuenta, tu clave, tus recordatorios.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Tu cuenta, tu clave, tus recordatorios.
+        </p>
       </header>
 
       <section className="card-surface animate-rise px-5 py-5 sm:px-6">
@@ -289,11 +289,7 @@ function SettingsPage() {
                 <Copy className="mr-1 h-4 w-4" />
                 Copiar código de preparación
               </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setShowSql((v) => !v)}
-                className="rounded-xl"
-              >
+              <Button variant="ghost" onClick={() => setShowSql((v) => !v)} className="rounded-xl">
                 {showSql ? "Ocultar código" : "Ver código"}
               </Button>
             </div>
@@ -314,7 +310,6 @@ function SettingsPage() {
           </div>
         </div>
       </section>
-
 
       <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">

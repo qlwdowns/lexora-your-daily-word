@@ -20,8 +20,7 @@ interface LexoraContextValue {
 const globalScope = globalThis as typeof globalThis & {
   __lexoraContext?: Context<LexoraContextValue | null>;
 };
-const LexoraContext =
-  globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
+const LexoraContext = globalScope.__lexoraContext ?? createContext<LexoraContextValue | null>(null);
 globalScope.__lexoraContext = LexoraContext;
 
 export function LexoraProvider({ children }: { children: ReactNode }) {
@@ -63,7 +62,6 @@ export function LexoraProvider({ children }: { children: ReactNode }) {
     clearLexoraCache();
     setSession(null);
   }, []);
-
 
   const value = useMemo(
     () => ({ session, userId, loading, hasBackend, store, signOut }),

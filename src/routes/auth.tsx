@@ -118,12 +118,7 @@ function AuthPage() {
                 className="rounded-xl"
               />
             </div>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={busy}
-              className="w-full rounded-xl"
-            >
+            <Button type="submit" size="lg" disabled={busy} className="w-full rounded-xl">
               {mode === "signup" ? "Crear cuenta" : "Entrar"}
             </Button>
           </form>

@@ -56,7 +56,6 @@ function backendFetch(key: string): typeof fetch {
   };
 }
 
-
 export function normalizeBackendUrl(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, "");
   if (!trimmed) return "";
