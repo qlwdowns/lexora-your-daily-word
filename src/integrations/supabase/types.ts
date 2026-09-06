@@ -14,7 +14,168 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ai_settings: {
+        Row: {
+          gemini_api_key: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          gemini_api_key?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          gemini_api_key?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_words: {
+        Row: {
+          created_at: string
+          data: Json
+          day: string
+          id: string
+          user_id: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          day: string
+          id?: string
+          user_id: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          day?: string
+          id?: string
+          user_id?: string
+          word?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      streaks: {
+        Row: {
+          best_streak: number
+          current_streak: number
+          last_active: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          best_streak?: number
+          current_streak?: number
+          last_active?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_streak?: number
+          current_streak?: number
+          last_active?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tests: {
+        Row: {
+          answers: Json | null
+          created_at: string
+          id: string
+          score: number
+          total: number
+          user_id: string
+          weak_words: string[]
+        }
+        Insert: {
+          answers?: Json | null
+          created_at?: string
+          id?: string
+          score: number
+          total: number
+          user_id: string
+          weak_words?: string[]
+        }
+        Update: {
+          answers?: Json | null
+          created_at?: string
+          id?: string
+          score?: number
+          total?: number
+          user_id?: string
+          weak_words?: string[]
+        }
+        Relationships: []
+      }
+      user_words: {
+        Row: {
+          created_at: string
+          data: Json
+          difficulty: number | null
+          favorite: boolean
+          id: string
+          level: string | null
+          review_at: string | null
+          review_stage: number
+          status: string
+          user_id: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          difficulty?: number | null
+          favorite?: boolean
+          id?: string
+          level?: string | null
+          review_at?: string | null
+          review_stage?: number
+          status?: string
+          user_id: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          difficulty?: number | null
+          favorite?: boolean
+          id?: string
+          level?: string | null
+          review_at?: string | null
+          review_stage?: number
+          status?: string
+          user_id?: string
+          word?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
