@@ -72,21 +72,47 @@ async function requestModel(apiKey: string, model: string, prompt: string): Prom
   }
 }
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Gemini returns 503/500 when the model is momentarily overloaded. */
+const isOverloaded = (status: number) => status === 429 || status >= 500;
+
 async function callGemini(apiKey: string, prompt: string): Promise<string> {
   if (!apiKey) throw new GeminiError("missing_key", "No hay API key de Gemini configurada.");
 
   const candidates = preferredModel ? [preferredModel, ...MODELS] : MODELS;
   let res: Response | null = null;
   let used = "";
+  let lastStatus = 0;
+
   for (const model of candidates) {
-    const attempt = await requestModel(apiKey, model, prompt);
+    let attempt: Response | null = null;
+    // Up to 3 tries per model with growing pauses so a temporary overload
+    // (503) does not become a visible error.
+    for (let tries = 0; tries < 3; tries += 1) {
+      attempt = await requestModel(apiKey, model, prompt);
+      if (!isOverloaded(attempt.status)) break;
+      lastStatus = attempt.status;
+      if (tries < 2) await wait(900 * (tries + 1));
+    }
+    if (!attempt) continue;
     if (attempt.status === 404) continue; // model not available for this key
+    if (isOverloaded(attempt.status)) continue; // try the next model instead
     res = attempt;
     used = model;
     break;
   }
 
   if (!res) {
+    if (lastStatus === 429) {
+      throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
+    }
+    if (lastStatus >= 500) {
+      throw new GeminiError(
+        "network",
+        "Los servidores de Gemini están saturados ahora mismo. Inténtalo en unos segundos.",
+      );
+    }
     throw new GeminiError(
       "network",
       "Tu clave no tiene acceso a los modelos de Gemini disponibles. Crea una clave nueva en Google AI Studio.",
@@ -100,11 +126,9 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
         "La API key de Gemini no es válida o no tiene permisos.",
       );
     }
-    if (res.status === 429) {
-      throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
-    }
     throw new GeminiError("network", `Gemini respondió con un error (${res.status}).`);
   }
+
 
   preferredModel = used;
 
