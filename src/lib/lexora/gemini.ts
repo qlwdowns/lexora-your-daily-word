@@ -194,16 +194,15 @@ export async function generateDailyWord(
   const unique = Array.from(new Set(exclusions.map((w) => w.toLowerCase()))).filter(Boolean);
   const list = unique.slice(0, 400).join(", ");
   const prompt = `${buildWordPrompt(levels)}\n\nExclusion list — words the learner already knows, already learned or already received. NEVER return any of these: ${list || "(empty)"}\nRandom seed: ${Math.random().toString(36).slice(2)}`;
-  exclusions = unique;
   const raw = await callGemini(apiKey, prompt);
   const word = validateWord(parseJson(raw));
-  if (exclusions.some((w) => w.toLowerCase() === word.word)) {
+  if (unique.includes(word.word)) {
     const retry = await callGemini(
       apiKey,
       `${prompt}\nThe word "${word.word}" is excluded. Return a different one.`,
     );
     const second = validateWord(parseJson(retry));
-    if (exclusions.some((w) => w.toLowerCase() === second.word)) {
+    if (unique.includes(second.word)) {
       throw new GeminiError("invalid_response", "Gemini repitió una palabra ya conocida.");
     }
     return second;
