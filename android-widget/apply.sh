@@ -27,6 +27,17 @@ rm -f "$RES_DIR/drawable/splash.xml"  # avoid duplicate with Capacitor splash.pn
 cp "$WIDGET_DIR/res/drawable/"*.xml "$RES_DIR/drawable/"
 cp "$WIDGET_DIR/res/values/"*.xml "$RES_DIR/values/"
 
+echo "==> Applying Lexora launcher icon"
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+  mkdir -p "$RES_DIR/mipmap-$d"
+  cp "$WIDGET_DIR/res/mipmap-$d/ic_launcher.png" "$RES_DIR/mipmap-$d/ic_launcher.png"
+  cp "$WIDGET_DIR/res/mipmap-$d/ic_launcher_round.png" "$RES_DIR/mipmap-$d/ic_launcher_round.png"
+  cp "$WIDGET_DIR/res/mipmap-$d/ic_launcher_foreground.png" "$RES_DIR/mipmap-$d/ic_launcher_foreground.png"
+done
+mkdir -p "$RES_DIR/mipmap-anydpi-v26"
+cp "$WIDGET_DIR/res/mipmap-anydpi-v26/ic_launcher.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml"
+cp "$WIDGET_DIR/res/mipmap-anydpi-v26/ic_launcher_round.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher_round.xml"
+
 echo "==> Registering widget in AndroidManifest.xml"
 if grep -q "LexoraWidgetProvider" "$MANIFEST"; then
   echo "    already registered, skipping"
