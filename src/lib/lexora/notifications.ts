@@ -1,11 +1,27 @@
 import { isNativePlatform } from "./platform";
 
 const REMINDER_ID = 4021;
+const CHANNEL_ID = "lexora_daily";
 
 interface LocalNotificationsPlugin {
   requestPermissions: () => Promise<{ display: string }>;
   schedule: (options: unknown) => Promise<unknown>;
   cancel: (options: { notifications: { id: number }[] }) => Promise<unknown>;
+  createChannel?: (options: unknown) => Promise<unknown>;
+}
+
+/** Today's word, published by the widget helper, to enrich the reminder. */
+function readWidgetWord(): { word: string; meaning_es: string } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem("lexora.widget");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { word?: string; meaning_es?: string };
+    if (!parsed.word || !parsed.meaning_es) return null;
+    return { word: parsed.word, meaning_es: parsed.meaning_es };
+  } catch {
+    return null;
+  }
 }
 
 function plugin(): LocalNotificationsPlugin | undefined {
