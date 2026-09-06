@@ -1,4 +1,14 @@
-export type Level = "B1" | "B2" | "C1";
+export type Level = "A1" | "A2" | "B1" | "B2" | "C1";
+
+export const ALL_LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1"];
+
+export const LEVEL_LABELS: Record<Level, string> = {
+  A1: "Primeros pasos",
+  A2: "Básico",
+  B1: "Intermedio",
+  B2: "Intermedio alto",
+  C1: "Avanzado",
+};
 
 export interface WordData {
   word: string;

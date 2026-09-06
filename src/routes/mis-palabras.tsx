@@ -17,7 +17,8 @@ export const Route = createFileRoute("/mis-palabras")({
       { title: "Mis palabras — Lexora" },
       {
         name: "description",
-        content: "Tu historial de vocabulario en Lexora: busca, filtra por nivel y marca favoritas.",
+        content:
+          "Tu historial de vocabulario en Lexora: busca, filtra por nivel y marca favoritas.",
       },
       { property: "og:title", content: "Mis palabras — Lexora" },
       {
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/mis-palabras")({
   component: MyWordsPage,
 });
 
-const FILTERS = ["Todas", "B1", "B2", "C1", "Favoritas"] as const;
+const FILTERS = ["Todas", "A1", "A2", "B1", "B2", "C1", "Favoritas"] as const;
 type Filter = (typeof FILTERS)[number];
 
 function WordRow({ item, onFavorite }: { item: UserWord; onFavorite: () => void }) {
@@ -122,9 +123,7 @@ function MyWordsPage() {
     else if (filter !== "Todas") list = list.filter((w) => w.level === filter);
     const q = query.trim().toLowerCase();
     if (q) {
-      list = list.filter(
-        (w) => w.word.includes(q) || w.data.meaning_es.toLowerCase().includes(q),
-      );
+      list = list.filter((w) => w.word.includes(q) || w.data.meaning_es.toLowerCase().includes(q));
     }
     return [...list].sort((a, b) =>
       sort === "difficulty"
@@ -142,9 +141,7 @@ function MyWordsPage() {
     <AppShell>
       <header className="mb-5">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Mis palabras</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Todo tu vocabulario, siempre a mano.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Todo tu vocabulario, siempre a mano.</p>
       </header>
 
       <div className="mb-4 flex gap-2 rounded-xl bg-muted p-1">

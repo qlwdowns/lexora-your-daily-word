@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { BarChart3, BookMarked, Home, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { BarChart3, BookMarked, Heart, Home, RotateCcw, Settings, Sparkles } from "lucide-react";
 import { LexoraLogo, LexoraMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useLexora } from "@/hooks/useLexora";
@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/mis-palabras", label: "Mis palabras", icon: BookMarked },
+  { to: "/mis-palabras", label: "Palabras", icon: BookMarked },
+  { to: "/favoritas", label: "Favoritas", icon: Heart },
   { to: "/repasar", label: "Repasar", icon: RotateCcw },
   { to: "/progreso", label: "Progreso", icon: BarChart3 },
   { to: "/ajustes", label: "Ajustes", icon: Settings },

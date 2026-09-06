@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PartyPopper, RefreshCw, Sparkles } from "lucide-react";
+import { CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
 import { WordCard, WordCardSkeleton } from "@/components/lexora/WordCard";
 import { StreakPill } from "@/components/lexora/StreakPill";
@@ -11,6 +11,10 @@ import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, generateDailyWord } from "@/lib/lexora/gemini";
 import { publishWidgetWord } from "@/lib/lexora/widget";
 import { isWeekend, todayKey, type UserWord, type WordData } from "@/lib/lexora/types";
+import { getLevels, onLevelsChange } from "@/lib/lexora/prefs";
+import { isStreakLost, consumeRestore, restoresLeft } from "@/lib/lexora/streak";
+import { pendingCount } from "@/lib/lexora/offline";
+import { rankProgress } from "@/lib/lexora/rank";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,7 +36,7 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-  const { store, loading: authLoading } = useLexora();
+  const { store, session, loading: authLoading } = useLexora();
   const [word, setWord] = useState<WordData | null>(null);
   const [words, setWords] = useState<UserWord[]>([]);
   const [streak, setStreak] = useState(0);
@@ -41,6 +45,10 @@ function HomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(false);
+  const [lostStreak, setLostStreak] = useState(false);
+  const [restores, setRestores] = useState(0);
+  const [pending, setPending] = useState(0);
+  const [learnedCount, setLearnedCount] = useState(0);
 
   const day = todayKey();
   const existing = word ? words.find((w) => w.word === word.word) : undefined;
@@ -58,6 +66,10 @@ function HomePage() {
       setHasKey(Boolean(key));
       setWords(list);
       setStreak(streakState.current_streak);
+      setLearnedCount(list.filter((w) => w.status === "learned").length);
+      setLostStreak(isStreakLost(streakState));
+      setRestores(restoresLeft());
+      setPending(pendingCount(session?.user.id ?? null));
 
       if (daily) {
         setWord(daily);
@@ -68,25 +80,43 @@ function HomePage() {
         setWord(null);
         return;
       }
-      const exclusions = list.map((w) => w.word);
-      const generated = await generateDailyWord(key, exclusions);
+      const used = await store.listUsedWords();
+      const exclusions = [...list.map((w) => w.word), ...used];
+      const generated = await generateDailyWord(key, exclusions, getLevels());
       await store.saveDailyWord(day, generated);
       setWord(generated);
       void publishWidgetWord(generated);
     } catch (err) {
       setWord(null);
-      setError(
-        err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.",
-      );
+      setError(err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.");
     } finally {
       setLoading(false);
     }
-  }, [store, day]);
+  }, [store, day, session]);
 
   useEffect(() => {
     if (authLoading) return;
     void load();
   }, [authLoading, load]);
+
+  useEffect(() => onLevelsChange(() => void load()), [load]);
+
+  const recoverStreak = async () => {
+    if (!consumeRestore()) {
+      toast.error("Ya usaste tus 5 recuperaciones de este mes.");
+      return;
+    }
+    try {
+      await store.restoreStreak();
+      const next = await store.touchStreak();
+      setStreak(next.current_streak);
+      setLostStreak(false);
+      setRestores(restoresLeft());
+      toast.success("¡Racha recuperada!");
+    } catch {
+      toast.error("No pudimos recuperar la racha. Inténtalo otra vez.");
+    }
+  };
 
   const act = async (status: "learned" | "known") => {
     if (!word) return;
@@ -95,7 +125,9 @@ function HomePage() {
       await store.saveWord(word, status);
       const next = await store.touchStreak();
       setStreak(next.current_streak);
-      setWords(await store.listWords());
+      const list = await store.listWords();
+      setWords(list);
+      setLearnedCount(list.filter((w) => w.status === "learned").length);
       setCelebrate(true);
       window.setTimeout(() => setCelebrate(false), 2200);
       toast.success(
@@ -121,6 +153,41 @@ function HomePage() {
         </div>
         <StreakPill streak={streak} />
       </header>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-primary">
+          {rankProgress(learnedCount).rank.emoji} {rankProgress(learnedCount).rank.name}
+        </span>
+        {pending > 0 && (
+          <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <CloudOff className="h-3.5 w-3.5" />
+            {pending} {pending === 1 ? "cambio" : "cambios"} por sincronizar
+          </span>
+        )}
+      </div>
+
+      {lostStreak && (
+        <div className="card-surface animate-rise mb-5 flex flex-wrap items-center justify-between gap-3 border-accent/40 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
+              <Flame className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-display text-base font-bold">Perdiste tu racha de {streak} días</p>
+              <p className="text-sm text-muted-foreground">
+                {restores > 0
+                  ? `Puedes recuperarla: te quedan ${restores} de 5 recuperaciones este mes.`
+                  : "Ya usaste tus 5 recuperaciones de este mes."}
+              </p>
+            </div>
+          </div>
+          {restores > 0 && (
+            <Button className="rounded-xl" onClick={() => void recoverStreak()}>
+              Recuperar racha
+            </Button>
+          )}
+        </div>
+      )}
 
       {isWeekend() && (
         <Link
@@ -170,14 +237,13 @@ function HomePage() {
             busy={busy}
             onLearn={() => void act("learned")}
             onKnown={() => void act("known")}
-            onToggleFavorite={
-              existing
-                ? async () => {
-                    await store.toggleFavorite(word.word);
-                    setWords(await store.listWords());
-                  }
-                : undefined
-            }
+            onToggleFavorite={async () => {
+              if (!existing) await store.saveWord(word, "learned");
+              await store.toggleFavorite(word.word);
+              const list = await store.listWords();
+              setWords(list);
+              setLearnedCount(list.filter((w) => w.status === "learned").length);
+            }}
           />
           {existing && (
             <div className="mt-5 flex flex-wrap gap-2">

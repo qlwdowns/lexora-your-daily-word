@@ -16,7 +16,11 @@ import {
 import { AppShell } from "@/components/lexora/AppShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
-import type { StreakState, TestResult, UserWord } from "@/lib/lexora/types";
+import { ALL_LEVELS, type StreakState, type TestResult, type UserWord } from "@/lib/lexora/types";
+import { rankProgress } from "@/lib/lexora/rank";
+import { streakTier } from "@/lib/lexora/streak";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/progreso")({
   head: () => ({
@@ -98,11 +102,12 @@ function ProgressPage() {
 
   const learned = words.filter((w) => w.status === "learned");
   const known = words.filter((w) => w.status === "known");
-  const levelData = (["B1", "B2", "C1"] as const).map((level, i) => ({
+  const levelData = ALL_LEVELS.map((level, i) => ({
     level,
     total: words.filter((w) => w.level === level).length,
-    fill: `var(--color-chart-${i + 1})`,
+    fill: `var(--color-chart-${(i % 5) + 1})`,
   }));
+  const rank = rankProgress(learned.length, tests.length);
   const average =
     tests.length > 0
       ? Math.round(
@@ -138,6 +143,46 @@ function ProgressPage() {
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Progreso</h1>
         <p className="mt-1 text-sm text-muted-foreground">Tu constancia, en números.</p>
       </header>
+
+      <section className="card-surface animate-rise mb-4 px-5 py-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "flex h-12 w-12 items-center justify-center rounded-2xl text-xl",
+                rank.rank.className,
+              )}
+            >
+              {rank.rank.emoji}
+            </span>
+            <div>
+              <p className="block-label">Tu rango</p>
+              <p className="font-display text-xl font-extrabold">{rank.rank.name}</p>
+            </div>
+          </div>
+          <div
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-semibold",
+              streakTier(streak.current_streak).pill,
+            )}
+          >
+            Racha {streak.current_streak} · {streakTier(streak.current_streak).label}
+          </div>
+        </div>
+        {rank.next ? (
+          <div className="mt-4">
+            <Progress value={rank.percent} className="h-2" />
+            <p className="mt-2 text-xs text-muted-foreground">
+              {rank.remaining} {rank.remaining === 1 ? "palabra" : "palabras"} para llegar a{" "}
+              <span className="font-semibold text-foreground">{rank.next.name}</span>
+            </p>
+          </div>
+        ) : (
+          <p className="mt-4 text-xs text-muted-foreground">
+            Has alcanzado el rango máximo. ¡Impresionante!
+          </p>
+        )}
+      </section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard icon={BookMarked} label="Palabras aprendidas" value={learned.length} />
@@ -184,7 +229,11 @@ function ProgressPage() {
           <div className="mt-4 h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={testChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-border)"
+                  vertical={false}
+                />
                 <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} />
                 <YAxis domain={[0, 100]} stroke="var(--color-muted-foreground)" fontSize={12} />
                 <Tooltip

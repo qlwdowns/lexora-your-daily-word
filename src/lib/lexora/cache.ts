@@ -45,6 +45,7 @@ export function withCache(store: LexoraStore, scope: string): LexoraStore {
       invalidate(scope);
       cache.set(scopeKey(scope, "daily", day), Promise.resolve(word));
     },
+    listUsedWords: () => cached(scopeKey(scope, "used"), () => store.listUsedWords()),
     listWords: () => cached(scopeKey(scope, "words"), () => store.listWords()),
     saveWord: async (data, status) => {
       await store.saveWord(data, status);
@@ -66,6 +67,12 @@ export function withCache(store: LexoraStore, scope: string): LexoraStore {
     getStreak: () => cached(scopeKey(scope, "streak"), () => store.getStreak()),
     touchStreak: async () => {
       const next = await store.touchStreak();
+      invalidate(scope);
+      cache.set(scopeKey(scope, "streak"), Promise.resolve(next));
+      return next;
+    },
+    restoreStreak: async () => {
+      const next = await store.restoreStreak();
       invalidate(scope);
       cache.set(scopeKey(scope, "streak"), Promise.resolve(next));
       return next;

@@ -1,12 +1,7 @@
-import type { QuizQuestion, WordData } from "./types";
+import type { Level, QuizQuestion, WordData } from "./types";
 
 /** Tried in order; the first model the key can use wins and is remembered. */
-const MODELS = [
-  "gemini-flash-latest",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
-];
+const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
 let preferredModel: string | null = null;
 const ENDPOINT = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -20,34 +15,47 @@ export class GeminiError extends Error {
   }
 }
 
-const WORD_PROMPT = `You are the vocabulary engine for Lexora.
+const LEVEL_GUIDE: Record<Level, string> = {
+  A1: "A1: very basic, high-frequency everyday words a complete beginner needs (family, food, routines, simple verbs and adjectives).",
+  A2: "A2: simple but slightly wider everyday vocabulary (travel, shopping, work basics, feelings, common phrasal verbs).",
+  B1: "B1: solid intermediate vocabulary for daily conversation, study and work.",
+  B2: "B2: upper-intermediate vocabulary used in media, discussion and professional contexts.",
+  C1: "C1: advanced but still natural vocabulary used by educated native speakers.",
+};
 
-Generate exactly ONE useful English word for an intermediate learner.
-Target level: B1-B2, with occasional C1 vocabulary.
+/** Internal instructions are built from the levels the learner picked in Settings. */
+export function buildWordPrompt(levels: Level[]): string {
+  const chosen = levels.length > 0 ? levels : (["B1", "B2"] as Level[]);
+  const list = chosen.join(", ");
+  const guide = chosen.map((l) => `- ${LEVEL_GUIDE[l]}`).join("\n");
+  const single = chosen.length === 1;
+  return `You are the vocabulary engine for Lexora, an English vocabulary app for Spanish speakers.
 
-The word must be genuinely useful in:
-- real conversations
-- writing
-- media
-- studying
-- work
-- everyday communication
+Generate exactly ONE genuinely useful English word.
+Allowed CEFR levels: ${list}.
+${single ? `The word MUST be ${chosen[0]} level.` : `The word MUST belong to one of these levels: ${list}. Rotate between them across days.`}
+Never generate a word from a level that is not in that list.
+
+Level meanings:
+${guide}
+
+The word must be genuinely useful in real conversations, writing, media, studying,
+work and everyday communication.
 
 Avoid:
-- beginner vocabulary
-- extremely obscure words
-- archaic vocabulary
-- unnecessarily difficult words
+- words outside the allowed levels
+- extremely obscure or archaic vocabulary
 - words from the exclusion list
 
 Never select an excluded word.
 Priority: UTILITY > NATURALNESS > DIFFICULTY.
 
 Return JSON only, with these fields:
-word, pronunciation (IPA between slashes), part_of_speech, level (B1|B2|C1),
+word, pronunciation (IPA between slashes), part_of_speech, level (one of ${list}),
 meaning_es, definition_en, example_en, example_es, synonyms (array of strings),
 common_collocations (array of strings), why_useful, difficulty (integer 1-10).
 meaning_es, example_es and nothing else must be in Spanish.`;
+}
 
 async function requestModel(apiKey: string, model: string, prompt: string): Promise<Response> {
   try {
@@ -87,7 +95,10 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
 
   if (!res.ok) {
     if (res.status === 400 || res.status === 401 || res.status === 403) {
-      throw new GeminiError("invalid_key", "La API key de Gemini no es válida o no tiene permisos.");
+      throw new GeminiError(
+        "invalid_key",
+        "La API key de Gemini no es válida o no tiene permisos.",
+      );
     }
     if (res.status === 429) {
       throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
@@ -101,7 +112,8 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
   const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text.trim()) throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
+  if (!text.trim())
+    throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
   return text;
 }
 
@@ -137,7 +149,8 @@ export function validateWord(input: unknown): WordData {
     throw new GeminiError("invalid_response", "La palabra recibida no tiene el formato esperado.");
   }
   const o = input as Record<string, unknown>;
-  const str = (key: string): string => (typeof o[key] === "string" ? (o[key] as string).trim() : "");
+  const str = (key: string): string =>
+    typeof o[key] === "string" ? (o[key] as string).trim() : "";
   const word = str("word");
   const required = ["word", "meaning_es", "definition_en", "example_en", "example_es"];
   for (const key of required) {
@@ -149,7 +162,9 @@ export function validateWord(input: unknown): WordData {
     throw new GeminiError("invalid_response", "La palabra recibida no es válida.");
   }
   const levelRaw = str("level").toUpperCase();
-  const level = levelRaw === "B1" || levelRaw === "C1" ? levelRaw : "B2";
+  const level = (["A1", "A2", "B1", "B2", "C1"] as const).includes(levelRaw as Level)
+    ? (levelRaw as Level)
+    : "B2";
   const difficultyRaw = Number(o["difficulty"]);
   const difficulty = Number.isFinite(difficultyRaw)
     ? Math.min(10, Math.max(1, Math.round(difficultyRaw)))
@@ -171,18 +186,23 @@ export function validateWord(input: unknown): WordData {
   };
 }
 
-export async function generateDailyWord(apiKey: string, exclusions: string[]): Promise<WordData> {
-  const list = exclusions.slice(0, 300).join(", ");
-  const prompt = `${WORD_PROMPT}\n\nExclusion list (never return any of these): ${list || "(empty)"}\nRandom seed: ${Math.random().toString(36).slice(2)}`;
+export async function generateDailyWord(
+  apiKey: string,
+  exclusions: string[],
+  levels: Level[] = ["B1", "B2"],
+): Promise<WordData> {
+  const unique = Array.from(new Set(exclusions.map((w) => w.toLowerCase()))).filter(Boolean);
+  const list = unique.slice(0, 400).join(", ");
+  const prompt = `${buildWordPrompt(levels)}\n\nExclusion list — words the learner already knows, already learned or already received. NEVER return any of these: ${list || "(empty)"}\nRandom seed: ${Math.random().toString(36).slice(2)}`;
   const raw = await callGemini(apiKey, prompt);
   const word = validateWord(parseJson(raw));
-  if (exclusions.some((w) => w.toLowerCase() === word.word)) {
+  if (unique.includes(word.word)) {
     const retry = await callGemini(
       apiKey,
       `${prompt}\nThe word "${word.word}" is excluded. Return a different one.`,
     );
     const second = validateWord(parseJson(retry));
-    if (exclusions.some((w) => w.toLowerCase() === second.word)) {
+    if (unique.includes(second.word)) {
       throw new GeminiError("invalid_response", "Gemini repitió una palabra ya conocida.");
     }
     return second;
@@ -205,11 +225,15 @@ export async function generateQuiz(
     .map((w) => `${w.word} (${w.level}) = ${w.meaning_es}`)
     .join("; ");
   const prompt = `You are the quiz engine for Lexora, an English vocabulary app for Spanish speakers.
-Create exactly 10 multiple-choice questions using mainly these words the learner has already seen: ${pool}.
-Each question tests meaning, collocation or usage in context. Questions and options in English or Spanish as appropriate.
+Create exactly 10 multiple-choice questions using ONLY words the learner has already seen: ${pool}.
+Use a different target word in every question, and respect each word's level.
+Mix question types: meaning in context, best collocation, correct usage in a sentence,
+and choosing the word that fits a gap. Never ask about a word outside the list.
+Distractors must be plausible, similar in register, and never obviously wrong.
 Return JSON only: an array of 10 objects with fields:
 question (string), options (array of exactly 4 strings), correct_index (0-3),
-explanation (short, in Spanish), word (the target English word).`;
+explanation (2 short sentences in Spanish: why the right option is right AND a tiny usage tip),
+word (the target English word).`;
   const raw = await callGemini(apiKey, prompt);
   const parsed = parseJson(raw);
   const arr = Array.isArray(parsed)

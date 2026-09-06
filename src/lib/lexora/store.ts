@@ -3,50 +3,16 @@ import type { StreakState, TestResult, UserWord, WordData, WordStatus } from "./
 import { todayKey } from "./types";
 import { clearLexoraCache, withCache } from "./cache";
 import { requireBackendClient } from "./byoBackend";
+import { withOffline } from "./offline";
+import { emptyLocal, mirrorKey, readLocal, writeLocal, type LocalState } from "./local";
 
-/** The user's own backend project (configured in Settings). */
+/** The shared Lexora cloud. */
 function db() {
   return requireBackendClient();
 }
 
 const GUEST_KEY = "lexora.guest.v1";
 const GUEST_API_KEY = "lexora.gemini.key";
-
-interface GuestState {
-  daily: Record<string, WordData>;
-  words: UserWord[];
-  tests: TestResult[];
-  streak: StreakState;
-}
-
-function emptyGuest(): GuestState {
-  return {
-    daily: {},
-    words: [],
-    tests: [],
-    streak: { current_streak: 0, best_streak: 0, last_active: null },
-  };
-}
-
-function readGuest(): GuestState {
-  if (typeof window === "undefined") return emptyGuest();
-  try {
-    const raw = window.localStorage.getItem(GUEST_KEY);
-    if (!raw) return emptyGuest();
-    return { ...emptyGuest(), ...(JSON.parse(raw) as Partial<GuestState>) } as GuestState;
-  } catch {
-    return emptyGuest();
-  }
-}
-
-function writeGuest(state: GuestState): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(GUEST_KEY, JSON.stringify(state));
-  } catch {
-    /* storage full or unavailable */
-  }
-}
 
 /** Plain-JSON view of a word, accepted by the database client. */
 function toJson(word: WordData): Json {
@@ -95,6 +61,8 @@ export interface LexoraStore {
   clearApiKey(): Promise<void>;
   getDailyWord(day: string): Promise<WordData | null>;
   saveDailyWord(day: string, word: WordData): Promise<void>;
+  /** Every word ever served as a daily word (used to avoid repeats). */
+  listUsedWords(): Promise<string[]>;
   listWords(): Promise<UserWord[]>;
   saveWord(data: WordData, status: WordStatus): Promise<void>;
   toggleFavorite(word: string): Promise<void>;
@@ -103,34 +71,42 @@ export interface LexoraStore {
   saveTest(result: Omit<TestResult, "id" | "created_at">): Promise<void>;
   getStreak(): Promise<StreakState>;
   touchStreak(): Promise<StreakState>;
+  /** Uses one monthly recovery: keeps the streak alive as if yesterday counted. */
+  restoreStreak(): Promise<StreakState>;
 }
 
-function guestStore(): LexoraStore {
+export function localStore(storageKey: string, apiKeyStorage = GUEST_API_KEY): LexoraStore {
+  const read = () => readLocal(storageKey);
+  const write = (s: LocalState) => writeLocal(storageKey, s);
   return {
     isGuest: true,
     async getApiKey() {
       if (typeof window === "undefined") return "";
-      return window.localStorage.getItem(GUEST_API_KEY) ?? "";
+      return window.localStorage.getItem(apiKeyStorage) ?? "";
     },
     async setApiKey(key) {
-      window.localStorage.setItem(GUEST_API_KEY, key);
+      window.localStorage.setItem(apiKeyStorage, key);
     },
     async clearApiKey() {
-      window.localStorage.removeItem(GUEST_API_KEY);
+      window.localStorage.removeItem(apiKeyStorage);
     },
     async getDailyWord(day) {
-      return readGuest().daily[day] ?? null;
+      return read().daily[day] ?? null;
     },
     async saveDailyWord(day, word) {
-      const state = readGuest();
+      const state = read();
       state.daily[day] = word;
-      writeGuest(state);
+      write(state);
+    },
+    async listUsedWords() {
+      const state = read();
+      return [...Object.values(state.daily).map((w) => w.word), ...state.words.map((w) => w.word)];
     },
     async listWords() {
-      return readGuest().words;
+      return read().words;
     },
     async saveWord(data, status) {
-      const state = readGuest();
+      const state = read();
       if (state.words.some((w) => w.word === data.word)) return;
       state.words.unshift({
         word: data.word,
@@ -143,42 +119,51 @@ function guestStore(): LexoraStore {
         review_at: status === "learned" ? nextReviewAt(0) : null,
         created_at: new Date().toISOString(),
       });
-      writeGuest(state);
+      write(state);
     },
     async toggleFavorite(word) {
-      const state = readGuest();
+      const state = read();
       const item = state.words.find((w) => w.word === word);
       if (item) item.favorite = !item.favorite;
-      writeGuest(state);
+      write(state);
     },
     async reviewWord(word, remembered) {
-      const state = readGuest();
+      const state = read();
       const item = state.words.find((w) => w.word === word);
       if (item) {
         item.review_stage = remembered ? item.review_stage + 1 : 0;
         item.review_at = nextReviewAt(item.review_stage);
       }
-      writeGuest(state);
+      write(state);
     },
     async listTests() {
-      return readGuest().tests;
+      return read().tests;
     },
     async saveTest(result) {
-      const state = readGuest();
+      const state = read();
       state.tests.unshift({
         ...result,
         id: crypto.randomUUID(),
         created_at: new Date().toISOString(),
       });
-      writeGuest(state);
+      write(state);
     },
     async getStreak() {
-      return readGuest().streak;
+      return read().streak;
     },
     async touchStreak() {
-      const state = readGuest();
+      const state = read();
       state.streak = computeStreak(state.streak);
-      writeGuest(state);
+      write(state);
+      return state.streak;
+    },
+    async restoreStreak() {
+      const state = read();
+      state.streak = {
+        ...state.streak,
+        last_active: todayKey(new Date(Date.now() - 86400000)),
+      };
+      write(state);
       return state.streak;
     },
   };
@@ -196,7 +181,7 @@ export function computeStreak(streak: StreakState): StreakState {
   };
 }
 
-function cloudStore(userId: string): LexoraStore {
+export function cloudStore(userId: string): LexoraStore {
   return {
     isGuest: false,
     async getApiKey() {
@@ -235,6 +220,11 @@ function cloudStore(userId: string): LexoraStore {
         );
       if (error) throw error;
     },
+    async listUsedWords() {
+      const { data, error } = await db().from("daily_words").select("word").eq("user_id", userId);
+      if (error) throw error;
+      return (data ?? []).map((row) => (row as { word: string }).word);
+    },
     async listWords() {
       const { data, error } = await db()
         .from("user_words")
@@ -245,19 +235,21 @@ function cloudStore(userId: string): LexoraStore {
       return (data ?? []).map((row) => rowToWord(row as Row));
     },
     async saveWord(data, status) {
-      const { error } = await db().from("user_words").upsert(
-        {
-          user_id: userId,
-          word: data.word,
-          status,
-          level: data.level,
-          difficulty: data.difficulty,
-          data: toJson(data),
-          review_stage: 0,
-          review_at: status === "learned" ? nextReviewAt(0) : null,
-        },
-        { onConflict: "user_id,word", ignoreDuplicates: true },
-      );
+      const { error } = await db()
+        .from("user_words")
+        .upsert(
+          {
+            user_id: userId,
+            word: data.word,
+            status,
+            level: data.level,
+            difficulty: data.difficulty,
+            data: toJson(data),
+            review_stage: 0,
+            review_at: status === "learned" ? nextReviewAt(0) : null,
+          },
+          { onConflict: "user_id,word", ignoreDuplicates: true },
+        );
       if (error) throw error;
     },
     async toggleFavorite(word) {
@@ -299,7 +291,9 @@ function cloudStore(userId: string): LexoraStore {
       return (data ?? []) as TestResult[];
     },
     async saveTest(result) {
-      const { error } = await db().from("tests").insert({ user_id: userId, ...result });
+      const { error } = await db()
+        .from("tests")
+        .insert({ user_id: userId, ...result });
       if (error) throw error;
     },
     async getStreak() {
@@ -314,12 +308,30 @@ function cloudStore(userId: string): LexoraStore {
       const current = await this.getStreak();
       const next = computeStreak(current);
       if (next !== current) {
-        await db().from("streaks").upsert({
-          user_id: userId,
-          ...next,
-          updated_at: new Date().toISOString(),
-        });
+        await db()
+          .from("streaks")
+          .upsert({
+            user_id: userId,
+            ...next,
+            updated_at: new Date().toISOString(),
+          });
       }
+      return next;
+    },
+    async restoreStreak() {
+      const current = await this.getStreak();
+      const next: StreakState = {
+        ...current,
+        last_active: todayKey(new Date(Date.now() - 86400000)),
+      };
+      const { error } = await db().from("streaks").upsert({
+        user_id: userId,
+        current_streak: next.current_streak,
+        best_streak: next.best_streak,
+        last_active: next.last_active,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
       return next;
     },
   };
@@ -331,14 +343,17 @@ export function getStore(userId: string | null): LexoraStore {
   const scope = userId ?? "guest";
   const existing = storeCache.get(scope);
   if (existing) return existing;
-  const store = withCache(userId ? cloudStore(userId) : guestStore(), scope);
+  const base = userId
+    ? withOffline(cloudStore(userId), localStore(mirrorKey(userId), GUEST_API_KEY), userId)
+    : localStore(GUEST_KEY);
+  const store = withCache(base, scope);
   storeCache.set(scope, store);
   return store;
 }
 
 /** Moves guest progress (never the API key) into the signed-in account. */
 export async function migrateGuestProgress(userId: string): Promise<boolean> {
-  const state = readGuest();
+  const state = readLocal(GUEST_KEY);
   const hasData =
     state.words.length > 0 || state.tests.length > 0 || Object.keys(state.daily).length > 0;
   if (!hasData) return false;
@@ -379,7 +394,7 @@ export async function migrateGuestProgress(userId: string): Promise<boolean> {
   } catch {
     /* keep going */
   }
-  writeGuest(emptyGuest());
+  writeLocal(GUEST_KEY, emptyLocal());
   clearLexoraCache();
   return true;
 }
