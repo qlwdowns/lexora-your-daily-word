@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Check, Heart, Languages, Quote, Sparkles, Star, Tag, Volume2 } from "lucide-react";
 import type { WordData } from "@/lib/lexora/types";
 import { speak } from "@/lib/lexora/tts";
@@ -92,7 +93,9 @@ export function WordCard({
         const es = await translateDefinition(key, word.definition_en);
         setLiveTranslation(es);
       } catch {
-        setLiveTranslation(word.meaning_es);
+        // No escondas el fallo detrás del significado corto: avisa y vuelve al inglés.
+        toast.error("No se pudo traducir la definición. Revisa tu API key de Gemini.");
+        setTranslated(false);
       } finally {
         setTranslating(false);
       }

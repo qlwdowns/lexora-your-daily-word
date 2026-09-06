@@ -221,9 +221,25 @@ export function validateWord(input: unknown): WordData {
 
 /** Translate a single English definition into natural Spanish (for older words without definition_es). */
 export async function translateDefinition(apiKey: string, definitionEn: string): Promise<string> {
-  const prompt = `Translate this English dictionary definition into natural, simple Spanish. Reply with the Spanish translation only, no quotes, no extra text.\n\n${definitionEn}`;
+  const prompt = `Translate this English dictionary definition into natural, simple Spanish. Reply with JSON only: {"translation": "..."}\n\n${definitionEn}`;
   const raw = await callGemini(apiKey, prompt);
-  return raw.replace(/^["'\s]+|["'\s]+$/g, "").trim();
+  // callGemini forces JSON responses, so handle both {"translation": "..."} and a bare JSON string.
+  try {
+    const parsed = parseJson(raw);
+    if (typeof parsed === "string" && parsed.trim()) return parsed.trim();
+    if (parsed && typeof parsed === "object") {
+      const values = Object.values(parsed as Record<string, unknown>).filter(
+        (v): v is string => typeof v === "string" && v.trim().length > 0,
+      );
+      const longest = values.sort((a, b) => b.length - a.length)[0];
+      if (longest) return longest.trim();
+    }
+  } catch {
+    /* fall through to raw cleanup */
+  }
+  const cleaned = raw.replace(/^["'\s]+|["'\s]+$/g, "").trim();
+  if (!cleaned) throw new GeminiError("invalid_response", "Gemini devolvió una traducción vacía.");
+  return cleaned;
 }
 
 export async function generateDailyWord(
