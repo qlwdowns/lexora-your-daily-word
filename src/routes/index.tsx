@@ -294,6 +294,13 @@ function HomePage() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
+                {existing.status === "known" && (
+                  <Button disabled={busy} className="rounded-xl" onClick={() => void retryAnother()}>
+                    <RefreshCw className="mr-1 h-4 w-4" />
+                    Buscar otra palabra
+                  </Button>
+                )}
+
                 <Button asChild variant="secondary" className="rounded-xl">
                   <Link to="/mis-palabras">Ver mis palabras</Link>
                 </Button>
