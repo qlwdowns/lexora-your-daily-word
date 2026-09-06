@@ -395,8 +395,25 @@ function SettingsPage() {
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg font-bold">Widget de la palabra del día</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Pon la palabra de hoy en tu pantalla de inicio. Al tocarla se abre Lexora.
+              Pon la palabra de hoy en tu pantalla de inicio. Es pequeño (2x1), puedes cambiar su
+              tamaño manteniéndolo pulsado y arrastrando los bordes, y al tocarlo se abre Lexora.
             </p>
+            {canPin && (
+              <Button
+                className="mt-3 rounded-xl"
+                onClick={async () => {
+                  const ok = await pinWidget();
+                  toast[ok ? "success" : "error"](
+                    ok
+                      ? "Confirma en tu pantalla de inicio para añadir el widget."
+                      : "Tu launcher no pudo añadirlo. Añádelo manualmente desde “Widgets”.",
+                  );
+                }}
+              >
+                <LayoutGrid className="mr-1 h-4 w-4" />
+                Añadir widget
+              </Button>
+            )}
             <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground">
               <li>1. Mantén pulsado un espacio libre de tu pantalla de inicio.</li>
               <li>2. Toca “Widgets” y busca Lexora.</li>
@@ -407,6 +424,7 @@ function SettingsPage() {
                 El widget aparece en la app instalada de Android.
               </p>
             )}
+
           </div>
         </div>
       </section>
