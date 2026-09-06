@@ -152,7 +152,7 @@ export function WordCard({
           <div className="flex items-start justify-between gap-3">
             <h2 className="block-label">Definición</h2>
             <button
-              onClick={() => setTranslated((v) => !v)}
+              onClick={() => void toggleTranslated()}
               aria-pressed={translated}
               className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold tracking-wide text-primary uppercase transition-colors hover:bg-primary/10"
             >
@@ -161,7 +161,11 @@ export function WordCard({
             </button>
           </div>
           <p className="mt-2 text-[15px] text-foreground">
-            {translated ? word.definition_es || word.meaning_es : word.definition_en}
+            {translated
+              ? translating && !definitionEs
+                ? "Traduciendo…"
+                : definitionEs || word.meaning_es
+              : word.definition_en}
           </p>
         </section>
 
