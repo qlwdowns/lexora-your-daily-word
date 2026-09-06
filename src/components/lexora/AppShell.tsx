@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { BarChart3, BookMarked, Home, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { BarChart3, BookMarked, Heart, Home, RotateCcw, Settings, Sparkles } from "lucide-react";
 import { LexoraLogo, LexoraMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useLexora } from "@/hooks/useLexora";

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as FavoritasRouteImport } from './routes/favoritas'
 import { Route as MisPalabrasRouteImport } from './routes/mis-palabras'
 import { Route as ProgresoRouteImport } from './routes/progreso'
 import { Route as RepasarRouteImport } from './routes/repasar'
@@ -30,6 +31,11 @@ const AjustesRoute = AjustesRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritasRoute = FavoritasRouteImport.update({
+  id: '/favoritas',
+  path: '/favoritas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MisPalabrasRoute = MisPalabrasRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
   '/auth': typeof AuthRoute
+  '/favoritas': typeof FavoritasRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
   '/auth': typeof AuthRoute
+  '/favoritas': typeof FavoritasRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
   '/auth': typeof AuthRoute
+  '/favoritas': typeof FavoritasRoute
   '/mis-palabras': typeof MisPalabrasRoute
   '/progreso': typeof ProgresoRoute
   '/repasar': typeof RepasarRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajustes'
     | '/auth'
+    | '/favoritas'
     | '/mis-palabras'
     | '/progreso'
     | '/repasar'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajustes'
     | '/auth'
+    | '/favoritas'
     | '/mis-palabras'
     | '/progreso'
     | '/repasar'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajustes'
     | '/auth'
+    | '/favoritas'
     | '/mis-palabras'
     | '/progreso'
     | '/repasar'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AjustesRoute: typeof AjustesRoute
   AuthRoute: typeof AuthRoute
+  FavoritasRoute: typeof FavoritasRoute
   MisPalabrasRoute: typeof MisPalabrasRoute
   ProgresoRoute: typeof ProgresoRoute
   RepasarRoute: typeof RepasarRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favoritas': {
+      id: '/favoritas'
+      path: '/favoritas'
+      fullPath: '/favoritas'
+      preLoaderRoute: typeof FavoritasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mis-palabras': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AjustesRoute: AjustesRoute,
   AuthRoute: AuthRoute,
+  FavoritasRoute: FavoritasRoute,
   MisPalabrasRoute: MisPalabrasRoute,
   ProgresoRoute: ProgresoRoute,
   RepasarRoute: RepasarRoute,
