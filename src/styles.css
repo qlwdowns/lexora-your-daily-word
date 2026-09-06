@@ -76,6 +76,7 @@
   --popover-foreground: oklch(0.22 0.035 235);
   --primary: oklch(0.58 0.13 196);
   --primary-foreground: oklch(0.99 0.01 190);
+  --hero-foreground: oklch(0.99 0.01 190);
   --secondary: oklch(0.95 0.02 195);
   --secondary-foreground: oklch(0.32 0.05 220);
   --muted: oklch(0.955 0.012 200);
@@ -126,6 +127,7 @@
   --popover-foreground: oklch(0.96 0.01 200);
   --primary: oklch(0.74 0.13 190);
   --primary-foreground: oklch(0.2 0.04 230);
+  --hero-foreground: oklch(0.98 0.012 195);
   --secondary: oklch(0.29 0.035 240);
   --secondary-foreground: oklch(0.94 0.012 200);
   --muted: oklch(0.28 0.03 240);
@@ -194,6 +196,24 @@
 
 @utility bg-hero {
   background-image: var(--gradient-hero);
+}
+
+@utility info-block {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background-color: color-mix(in oklab, var(--color-muted) 45%, transparent);
+  padding: 1rem;
+}
+
+@utility block-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
 }
 
 @utility bg-accent-gradient {
