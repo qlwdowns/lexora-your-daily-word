@@ -42,6 +42,18 @@ export async function scheduleDailyReminder(time: string): Promise<boolean> {
   try {
     const permission = await local.requestPermissions();
     if (permission.display !== "granted") return false;
+    try {
+      await local.createChannel?.({
+        id: CHANNEL_ID,
+        name: "Palabra del día",
+        description: "Tu recordatorio diario de Lexora",
+        importance: 4,
+        visibility: 1,
+        vibration: true,
+      });
+    } catch {
+      /* channels only exist on Android 8+ */
+    }
     await local.cancel({ notifications: [{ id: REMINDER_ID }] });
     const widget = readWidgetWord();
     await local.schedule({
