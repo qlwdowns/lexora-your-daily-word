@@ -170,7 +170,7 @@ function ChallengePage() {
           </div>
           {weak.length > 0 && (
             <div className="w-full rounded-xl border border-border bg-muted/50 p-4 text-left">
-              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <p className="block-label">
                 Palabras a reforzar
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
