@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
+import { BookOpen, CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
 import { WordCard, WordCardSkeleton } from "@/components/lexora/WordCard";
 import { StreakPill } from "@/components/lexora/StreakPill";
 import { NeedsKeyNotice } from "@/components/lexora/NeedsKeyNotice";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, generateDailyWord } from "@/lib/lexora/gemini";
 import { publishWidgetWord } from "@/lib/lexora/widget";
@@ -39,6 +40,8 @@ function HomePage() {
   const { store, session, loading: authLoading } = useLexora();
   const [word, setWord] = useState<WordData | null>(null);
   const [words, setWords] = useState<UserWord[]>([]);
+  const [yesterdayWord, setYesterdayWord] = useState<WordData | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [streak, setStreak] = useState(0);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,18 +54,24 @@ function HomePage() {
   const [learnedCount, setLearnedCount] = useState(0);
 
   const day = todayKey();
+  const yesterdayDay = todayKey(new Date(Date.now() - 86400000));
   const existing = word ? words.find((w) => w.word === word.word) : undefined;
+  const yesterdayExisting = yesterdayWord
+    ? words.find((w) => w.word === yesterdayWord.word)
+    : undefined;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [key, list, streakState, daily] = await Promise.all([
+      const [key, list, streakState, daily, yesterday] = await Promise.all([
         store.getApiKey(),
         store.listWords(),
         store.getStreak(),
         store.getDailyWord(day),
+        store.getDailyWord(yesterdayDay),
       ]);
+      setYesterdayWord(yesterday);
       setHasKey(Boolean(key));
       setWords(list);
       setStreak(streakState.current_streak);
@@ -92,7 +101,7 @@ function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [store, day, session]);
+  }, [store, day, yesterdayDay, session]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -315,6 +324,59 @@ function HomePage() {
       ) : (
         <NeedsKeyNotice />
       )}
+
+      {yesterdayWord && yesterdayExisting?.status === "learned" && (
+        <section className="card-surface animate-rise mt-6 flex items-center justify-between gap-3 px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                📖 Palabra de ayer
+              </p>
+              <p className="truncate font-display text-base font-bold">
+                {yesterdayWord.word}
+                <span className="ml-2 text-xs font-medium text-muted-foreground">
+                  {yesterdayWord.level}
+                </span>
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 rounded-xl"
+            onClick={() => setReviewOpen(true)}
+          >
+            Repasar
+          </Button>
+        </section>
+      )}
+
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto p-0">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Repasar palabra de ayer</DialogTitle>
+          </DialogHeader>
+          {yesterdayWord && (
+            <WordCard
+              word={yesterdayWord}
+              status={yesterdayExisting?.status ?? "learned"}
+              favorite={yesterdayExisting?.favorite ?? false}
+              onToggleFavorite={
+                yesterdayExisting
+                  ? async () => {
+                      await store.toggleFavorite(yesterdayWord.word);
+                      const list = await store.listWords();
+                      setWords(list);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }
