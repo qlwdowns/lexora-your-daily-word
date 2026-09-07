@@ -1,4 +1,5 @@
 import { todayKey, type StreakState } from "./types";
+import { isDevMode } from "./dev";
 
 /** Visual evolution of the streak: higher streaks look more special. */
 export interface StreakTier {
