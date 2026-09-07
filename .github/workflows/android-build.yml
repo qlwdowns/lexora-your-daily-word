@@ -41,19 +41,40 @@ jobs:
 
       - name: Ensure static entry document
         run: |
-          set -e
-          if [ ! -f dist/client/index.html ]; then
-            echo "dist/client/index.html missing — looking for the prerendered shell elsewhere"
-            CANDIDATE="$(find dist .output -maxdepth 4 -name 'index.html' -not -path '*/assets/*' 2>/dev/null | head -1 || true)"
-            if [ -n "$CANDIDATE" ]; then
-              echo "using $CANDIDATE"
-              mkdir -p dist/client
-              cp "$CANDIDATE" dist/client/index.html
-            else
-              echo "::error::No prerendered index.html was produced. Prerender log follows."
-              grep -iE 'prerender|spa|warn|error' /tmp/web-build.log | tail -40 || true
-              exit 1
+          set -euo pipefail
+          # Lovable writes the client to dist/client, while a regular GitHub
+          # runner can write the same complete client build to .output/public.
+          # Normalize either output into Capacitor's configured webDir.
+          SOURCE_DIR=""
+          for dir in dist/client .output/public dist/public; do
+            BUNDLE="$(find "$dir/assets" -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+            if [ -f "$dir/index.html" ] && [ -n "$BUNDLE" ]; then
+              SOURCE_DIR="$dir"
+              break
             fi
+          done
+
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "::error::No complete prerendered client build was produced. Build log follows."
+            grep -iE 'prerender|spa|warn|error' /tmp/web-build.log | tail -60 || true
+            echo "Possible build outputs:"
+            find dist .output -maxdepth 4 -type f 2>/dev/null | sort | head -120 || true
+            exit 1
+          fi
+
+          if [ "$SOURCE_DIR" != "dist/client" ]; then
+            echo "Normalizing complete client build from $SOURCE_DIR to dist/client"
+            rm -rf dist/client
+            mkdir -p dist/client
+            cp -a "$SOURCE_DIR/." dist/client/
+          fi
+
+          WEB_BUNDLE="$(find dist/client/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+          if [ -z "$WEB_BUNDLE" ]; then
+            echo "::error::The web build produced index.html but no JavaScript bundle in dist/client/assets"
+            echo "Client build contents:"
+            find dist/client -maxdepth 3 -type f -print | sort | head -100 || true
+            exit 1
           fi
           ls -la dist/client | head -20
 
@@ -61,7 +82,23 @@ jobs:
         run: npx cap add android || echo "android platform already present"
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: |
+          set -euo pipefail
+          npx cap sync android
+
+          # Capacitor normally copies webDir itself. Copy the complete client
+          # output once more explicitly so CI can never package index.html
+          # without its hashed JavaScript/CSS assets.
+          mkdir -p android/app/src/main/assets/public
+          cp -a dist/client/. android/app/src/main/assets/public/
+
+          COPIED_BUNDLE="$(find android/app/src/main/assets/public/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+          if [ -z "$COPIED_BUNDLE" ]; then
+            echo "::error::The JavaScript bundle was not copied into the Android project"
+            find android/app/src/main/assets/public -maxdepth 3 -type f -print | sort | head -100 || true
+            exit 1
+          fi
+          echo "Android web assets copied successfully"
 
       - name: Apply Lexora widget and theme
         run: |
