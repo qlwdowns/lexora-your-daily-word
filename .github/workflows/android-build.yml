@@ -145,7 +145,11 @@ jobs:
             # android-emulator-runner executes this block with /usr/bin/sh.
             # Ubuntu's sh (dash) supports -e/-u, but not `set -o pipefail`.
             set -eu
-            APK="$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+            APK="$(find "${GITHUB_WORKSPACE}/android/app/build/outputs/apk/debug" -type f -name '*.apk' -print -quit)"
+            if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+              echo "::error::Debug APK was not found for the emulator smoke test"
+              exit 1
+            fi
             adb logcat -c
             adb install -r "$APK"
             adb shell am start -W -n com.lexora.app/.MainActivity
