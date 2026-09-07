@@ -142,7 +142,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            set -euo pipefail
+            # android-emulator-runner executes this block with /usr/bin/sh.
+            # Ubuntu's sh (dash) supports -e/-u, but not `set -o pipefail`.
+            set -eu
             APK="$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
             adb logcat -c
             adb install -r "$APK"
