@@ -17,6 +17,7 @@ type QueuedOp =
   | { op: "touchStreak" }
   | { op: "restoreStreak" }
   | { op: "clearWords" }
+  | { op: "deleteWord"; word: string }
   | { op: "setApiKey"; key: string };
 
 const queueListeners = new Set<() => void>();
@@ -78,6 +79,8 @@ async function apply(cloud: LexoraStore, item: QueuedOp): Promise<void> {
       return;
     case "clearWords":
       return cloud.clearWords();
+    case "deleteWord":
+      return cloud.deleteWord(item.word);
     case "setApiKey":
       return cloud.setApiKey(item.key);
   }
@@ -200,6 +203,7 @@ export function withOffline(cloud: LexoraStore, mirror: LexoraStore, userId: str
         () => readLocal(key).words,
       ),
     clearWords: () => write(() => mirror.clearWords(), { op: "clearWords" }),
+    deleteWord: (word) => write(() => mirror.deleteWord(word), { op: "deleteWord", word }),
     saveWord: (data, status) =>
       write(() => mirror.saveWord(data, status), { op: "saveWord", word: data, status }),
     toggleFavorite: (word) =>
