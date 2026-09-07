@@ -471,30 +471,6 @@ function SettingsPage() {
               </Label>
             </div>
 
-            {devMode && (
-              <div className="mt-4 space-y-3 border-t border-border pt-4">
-                <div>
-                  <p className="text-sm font-semibold">Borrar mis palabras</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Elimina todas tus palabras guardadas, aquí y en la nube. No afecta a tu racha,
-                    tus días ni tus tests.
-                  </p>
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => void wipeWords()}
-                    className="mt-2 rounded-xl text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="mr-1 h-4 w-4" />
-                    Borrar todas mis palabras
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Recuperación de racha sin límite: puedes recuperarla las veces que quieras, aunque
-                  la perdieras hace días (se recupera hasta el día en que se perdió).
-                </p>
-              </div>
-            )}
           </div>
         </div>
       </section>
