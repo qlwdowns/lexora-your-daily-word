@@ -41,7 +41,7 @@ jobs:
 
       - name: Ensure static entry document
         run: |
-          set -e
+          set -euo pipefail
           if [ ! -f dist/client/index.html ]; then
             echo "dist/client/index.html missing — looking for the prerendered shell elsewhere"
             CANDIDATE="$(find dist .output -maxdepth 4 -name 'index.html' -not -path '*/assets/*' 2>/dev/null | head -1 || true)"
@@ -55,13 +55,36 @@ jobs:
               exit 1
             fi
           fi
+          WEB_BUNDLE="$(find dist/client/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+          if [ -z "$WEB_BUNDLE" ]; then
+            echo "::error::The web build produced index.html but no JavaScript bundle in dist/client/assets"
+            echo "Client build contents:"
+            find dist/client -maxdepth 3 -type f -print | sort | head -100 || true
+            exit 1
+          fi
           ls -la dist/client | head -20
 
       - name: Add Android platform
         run: npx cap add android || echo "android platform already present"
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: |
+          set -euo pipefail
+          npx cap sync android
+
+          # Capacitor normally copies webDir itself. Copy the complete client
+          # output once more explicitly so CI can never package index.html
+          # without its hashed JavaScript/CSS assets.
+          mkdir -p android/app/src/main/assets/public
+          cp -a dist/client/. android/app/src/main/assets/public/
+
+          COPIED_BUNDLE="$(find android/app/src/main/assets/public/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+          if [ -z "$COPIED_BUNDLE" ]; then
+            echo "::error::The JavaScript bundle was not copied into the Android project"
+            find android/app/src/main/assets/public -maxdepth 3 -type f -print | sort | head -100 || true
+            exit 1
+          fi
+          echo "Android web assets copied successfully"
 
       - name: Apply Lexora widget and theme
         run: |
