@@ -82,15 +82,19 @@ jobs:
             echo "::error::Debug APK was not created"
             exit 1
           fi
-          unzip -l "$APK" > /tmp/apk-contents.txt
-          grep -q 'assets/public/index.html' /tmp/apk-contents.txt || {
+          # Use names-only output. `unzip -l` adds columns/formatting and made the
+          # JavaScript check report a false negative even though Gradle packaged it.
+          unzip -Z1 "$APK" > /tmp/apk-files.txt
+          grep -Fxq 'assets/public/index.html' /tmp/apk-files.txt || {
             echo "::error::APK does not contain assets/public/index.html"
             exit 1
           }
-          grep -q 'assets/public/assets/.*\.js' /tmp/apk-contents.txt || {
+          if ! grep -Eq '^assets/public/assets/.+\.(js|mjs)$' /tmp/apk-files.txt; then
             echo "::error::APK does not contain the JavaScript application bundle"
+            echo "Files packaged under assets/public:"
+            grep '^assets/public/' /tmp/apk-files.txt | head -80 || true
             exit 1
-          }
+          fi
           echo "APK contains the offline startup page and application bundle"
 
       - name: Smoke test APK launch
