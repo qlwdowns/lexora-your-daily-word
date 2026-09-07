@@ -24,9 +24,17 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, testApiKey } from "@/lib/lexora/gemini";
+import {
+  AI_PROVIDERS,
+  PROVIDER_INFO,
+  getProvider,
+  setProvider,
+  type AiProvider,
+} from "@/lib/lexora/provider";
 import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notifications";
 import { getLevels, setLevels } from "@/lib/lexora/prefs";
 import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
+
 import { isNativePlatform } from "@/lib/lexora/platform";
 import { canPinWidget, pinWidget } from "@/lib/lexora/widget";
 import { cn } from "@/lib/utils";
