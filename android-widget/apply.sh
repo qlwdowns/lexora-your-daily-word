@@ -22,6 +22,7 @@ cp "$WIDGET_DIR/LexoraWidgetProvider.java" "$JAVA_DIR/LexoraWidgetProvider.java"
 cp "$WIDGET_DIR/LexoraWidgetService.java" "$JAVA_DIR/LexoraWidgetService.java"
 cp "$WIDGET_DIR/MainActivity.java" "$JAVA_DIR/MainActivity.java"
 cp "$WIDGET_DIR/LexoraWidgetPlugin.java" "$JAVA_DIR/LexoraWidgetPlugin.java"
+cp "$WIDGET_DIR/LexoraTtsPlugin.java" "$JAVA_DIR/LexoraTtsPlugin.java"
 cp "$WIDGET_DIR/res/layout/"*.xml "$RES_DIR/layout/"
 cp "$WIDGET_DIR/res/xml/"*.xml "$RES_DIR/xml/"
 rm -f "$RES_DIR/drawable/splash.xml"  # avoid duplicate with Capacitor splash.png
@@ -48,6 +49,10 @@ with open(path, encoding="utf-8") as handle:
 classpath = "com.lexora.app.LexoraWidgetPlugin"
 if not any(plugin.get("classpath") == classpath for plugin in plugins):
     plugins.append({"pkg": "lexora-widget", "classpath": classpath})
+
+tts_classpath = "com.lexora.app.LexoraTtsPlugin"
+if not any(plugin.get("classpath") == tts_classpath for plugin in plugins):
+    plugins.append({"pkg": "lexora-tts", "classpath": tts_classpath})
 
 with open(path, "w", encoding="utf-8") as handle:
     json.dump(plugins, handle, ensure_ascii=False, indent=2)
@@ -102,6 +107,30 @@ manifest = manifest.replace("</application>", block + "    </application>", 1)
 with open(path, "w", encoding="utf-8") as handle:
     handle.write(manifest)
 print("    widget receiver + service added")
+PY
+fi
+
+echo "==> Declaring Android text-to-speech service discovery"
+if ! grep -q "android.intent.action.TTS_SERVICE" "$MANIFEST"; then
+  python3 - "$MANIFEST" <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as handle:
+    manifest = handle.read()
+
+queries = """
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+"""
+manifest = manifest.replace("<application", queries + "\n    <application", 1)
+
+with open(path, "w", encoding="utf-8") as handle:
+    handle.write(manifest)
+print("    TTS service discovery added")
 PY
 fi
 

@@ -1,4 +1,23 @@
+import { registerPlugin } from "@capacitor/core";
+
 export type Accent = "us" | "uk";
+
+interface NativeTtsPlugin {
+  speak: (options: { text: string; accent: Accent }) => Promise<void>;
+}
+
+const LexoraTts = registerPlugin<NativeTtsPlugin>("LexoraTts");
+
+function nativeTts(): NativeTtsPlugin | undefined {
+  if (typeof window === "undefined") return undefined;
+  const cap = window as unknown as {
+    Capacitor?: {
+      isNativePlatform?: () => boolean;
+    };
+  };
+  if (!cap.Capacitor?.isNativePlatform?.()) return undefined;
+  return LexoraTts;
+}
 
 function pickVoice(accent: Accent): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
@@ -13,6 +32,15 @@ function pickVoice(accent: Accent): SpeechSynthesisVoice | null {
 }
 
 export function speak(text: string, accent: Accent = "us"): void {
+  const plugin = nativeTts();
+  if (plugin) {
+    void plugin.speak({ text, accent }).catch(() => speakInBrowser(text, accent));
+    return;
+  }
+  speakInBrowser(text, accent);
+}
+
+function speakInBrowser(text: string, accent: Accent): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -28,5 +56,5 @@ export function speak(text: string, accent: Accent = "us"): void {
 }
 
 export function supportsSpeech(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return Boolean(nativeTts()) || (typeof window !== "undefined" && "speechSynthesis" in window);
 }
