@@ -141,6 +141,7 @@ function HomePage() {
 
   /** Replaces today's word with a fresh one (used by "Ya la sabía"). */
   const regenerate = async (skip: string[]) => {
+    if (generatingRef.current) return;
     const key = await store.getApiKey();
     if (!key) {
       setError("Añade tu clave de IA en Ajustes para generar otra palabra.");
@@ -149,10 +150,16 @@ function HomePage() {
     const list = await store.listWords();
     const used = await store.listUsedWords();
     const exclusions = [...list.map((w) => w.word), ...used, ...skip];
-    const generated = await generateDailyWord(key, exclusions, getLevels());
-    await store.saveDailyWord(day, generated);
-    setWord(generated);
-    void publishWidgetWord(generated);
+    generatingRef.current = true;
+    try {
+      const generated = await generateDailyWord(key, exclusions, getLevels());
+      generatedDayRef.current = day;
+      await store.saveDailyWord(day, generated);
+      setWord(generated);
+      void publishWidgetWord(generated);
+    } finally {
+      generatingRef.current = false;
+    }
   };
 
   const retryAnother = async () => {
