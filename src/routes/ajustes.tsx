@@ -12,6 +12,7 @@ import {
   LogOut,
   Trash2,
   User,
+  Wrench,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { BACKEND_SETUP_SQL } from "@/lib/lexora/byoBackend";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/lexora/provider";
 import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notifications";
 import { getLevels, setLevels } from "@/lib/lexora/prefs";
+import { isDevMode, setDevMode } from "@/lib/lexora/dev";
 import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
 
 import { isNativePlatform } from "@/lib/lexora/platform";
@@ -72,6 +74,7 @@ function SettingsPage() {
   const [reminderTime, setReminderTime] = useState("09:00");
   const [showSql, setShowSql] = useState(false);
   const [canPin, setCanPin] = useState(false);
+  const [devMode, setDevModeState] = useState(false);
 
   const [levels, setLevelsState] = useState<Level[]>(["B1", "B2"]);
 
@@ -82,6 +85,7 @@ function SettingsPage() {
   useEffect(() => {
     setLevelsState(getLevels());
     setProviderState(getProvider());
+    setDevModeState(isDevMode());
   }, []);
 
 
@@ -95,6 +99,19 @@ function SettingsPage() {
     setLevelsState(ordered);
     setLevels(ordered);
     toast.success(`Niveles guardados: ${ordered.join(", ")}.`);
+  };
+
+  const wipeWords = async () => {
+    if (!window.confirm("¿Borrar todas tus palabras guardadas? Tu racha no se toca.")) return;
+    setBusy(true);
+    try {
+      await store.clearWords();
+      toast.success("Palabras borradas.");
+    } catch {
+      toast.error("No pudimos borrar las palabras. Inténtalo otra vez.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const copySql = async () => {
