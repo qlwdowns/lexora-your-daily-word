@@ -244,9 +244,11 @@ function HomePage() {
             <div>
               <p className="font-display text-base font-bold">Perdiste tu racha de {streak} días</p>
               <p className="text-sm text-muted-foreground">
-                {restores > 0
-                  ? `Puedes recuperarla: te quedan ${restores} de 5 recuperaciones este mes.`
-                  : "Ya usaste tus 5 recuperaciones de este mes."}
+                {!Number.isFinite(restores)
+                  ? "Puedes recuperarla sin límite (opciones de desarrollador activadas)."
+                  : restores > 0
+                    ? `Puedes recuperarla: te quedan ${restores} de 5 recuperaciones este mes.`
+                    : "Ya usaste tus 5 recuperaciones de este mes."}
               </p>
             </div>
           </div>
