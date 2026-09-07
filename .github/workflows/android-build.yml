@@ -134,6 +134,9 @@ jobs:
           fi
           echo "APK contains the offline startup page and application bundle"
 
+      - name: Make smoke test script executable
+        run: chmod +x scripts/smoke-test-apk.sh
+
       - name: Smoke test APK launch
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -141,30 +144,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            # android-emulator-runner executes this block with /usr/bin/sh.
-            # Ubuntu's sh (dash) supports -e/-u, but not `set -o pipefail`.
-            set -eu
-            APK="$(find "${GITHUB_WORKSPACE}/android/app/build/outputs/apk/debug" -type f -name '*.apk' -print -quit)"
-            if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-              echo "::error::Debug APK was not found for the emulator smoke test"
-              exit 1
-            fi
-            adb logcat -c
-            adb install -r "$APK"
-            adb shell am start -W -n com.lexora.app/.MainActivity
-            sleep 12
-            if ! adb shell pidof com.lexora.app >/dev/null; then
-              echo "::error::Lexora closed during Android startup"
-              adb logcat -d -t 500 | grep -A 80 -B 10 -E 'FATAL EXCEPTION|AndroidRuntime|com\.lexora\.app' || true
-              exit 1
-            fi
-            if adb logcat -d -t 500 | grep -qE 'FATAL EXCEPTION.*|Process: com\.lexora\.app'; then
-              echo "::error::Android reported a fatal Lexora startup error"
-              adb logcat -d -t 500 | grep -A 80 -B 10 -E 'FATAL EXCEPTION|AndroidRuntime|com\.lexora\.app' || true
-              exit 1
-            fi
-            echo "Lexora stayed open successfully"
+          script: bash scripts/smoke-test-apk.sh
+
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
