@@ -81,7 +81,9 @@ function SettingsPage() {
 
   useEffect(() => {
     setLevelsState(getLevels());
+    setProviderState(getProvider());
   }, []);
+
 
   const toggleLevel = (level: Level) => {
     const next = levels.includes(level) ? levels.filter((l) => l !== level) : [...levels, level];
