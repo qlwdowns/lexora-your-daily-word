@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BookOpen, CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
@@ -52,6 +52,8 @@ function HomePage() {
   const [restores, setRestores] = useState(0);
   const [pending, setPending] = useState(0);
   const [learnedCount, setLearnedCount] = useState(0);
+  const generatingRef = useRef(false);
+  const generatedDayRef = useRef<string | null>(null);
 
   const day = todayKey();
   const yesterdayDay = todayKey(new Date(Date.now() - 86400000));
