@@ -237,6 +237,10 @@
   box-shadow: var(--shadow-glow);
 }
 
+@utility shadow-streak {
+  box-shadow: var(--shadow-streak);
+}
+
 @utility card-surface {
   background-image: var(--gradient-surface);
   border-radius: var(--radius-2xl);
