@@ -89,12 +89,21 @@ function HomePage() {
         setWord(null);
         return;
       }
-      const used = await store.listUsedWords();
-      const exclusions = [...list.map((w) => w.word), ...used];
-      const generated = await generateDailyWord(key, exclusions, getLevels());
-      await store.saveDailyWord(day, generated);
-      setWord(generated);
-      void publishWidgetWord(generated);
+      // Only ever one generation per day and never two at the same time, so a
+      // re-render or session refresh cannot spend extra AI requests.
+      if (generatingRef.current || generatedDayRef.current === day) return;
+      generatingRef.current = true;
+      try {
+        const used = await store.listUsedWords();
+        const exclusions = [...list.map((w) => w.word), ...used];
+        const generated = await generateDailyWord(key, exclusions, getLevels());
+        generatedDayRef.current = day;
+        await store.saveDailyWord(day, generated);
+        setWord(generated);
+        void publishWidgetWord(generated);
+      } finally {
+        generatingRef.current = false;
+      }
     } catch (err) {
       setWord(null);
       setError(err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.");
@@ -102,6 +111,7 @@ function HomePage() {
       setLoading(false);
     }
   }, [store, day, yesterdayDay, session]);
+
 
   useEffect(() => {
     if (authLoading) return;
