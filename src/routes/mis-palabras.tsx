@@ -34,7 +34,15 @@ export const Route = createFileRoute("/mis-palabras")({
 const FILTERS = ["Todas", "A1", "A2", "B1", "B2", "C1", "Favoritas"] as const;
 type Filter = (typeof FILTERS)[number];
 
-function WordRow({ item, onFavorite }: { item: UserWord; onFavorite: () => void }) {
+function WordRow({
+  item,
+  onFavorite,
+  onDelete,
+}: {
+  item: UserWord;
+  onFavorite: () => void;
+  onDelete?: (() => void) | undefined;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="card-surface animate-rise overflow-hidden">
@@ -77,6 +85,15 @@ function WordRow({ item, onFavorite }: { item: UserWord; onFavorite: () => void 
         >
           <Heart className={cn("h-4 w-4", item.favorite && "fill-current")} />
         </button>
+        {onDelete && (
+          <button
+            onClick={onDelete}
+            aria-label={`Borrar ${item.word}`}
+            className="rounded-full p-2 text-destructive transition-transform hover:scale-110"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
       </div>
       {open && (
         <div className="animate-rise space-y-3 border-t border-border px-4 py-4 text-sm">
@@ -105,6 +122,12 @@ function MyWordsPage() {
   const [filter, setFilter] = useState<Filter>("Todas");
   const [sort, setSort] = useState<"recent" | "difficulty">("recent");
   const [query, setQuery] = useState("");
+  const [dev, setDev] = useState(false);
+
+  useEffect(() => {
+    setDev(isDevMode());
+    return onDevModeChange(() => setDev(isDevMode()));
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -132,6 +155,12 @@ function MyWordsPage() {
         : b.created_at.localeCompare(a.created_at),
     );
   }, [words, tab, filter, query, sort]);
+
+  const remove = async (word: string) => {
+    if (!window.confirm(`¿Borrar "${word}" de tus palabras?`)) return;
+    await store.deleteWord(word);
+    setWords(await store.listWords());
+  };
 
   const toggle = async (word: string) => {
     await store.toggleFavorite(word);
@@ -240,7 +269,12 @@ function MyWordsPage() {
       ) : (
         <div className="space-y-2.5">
           {visible.map((item) => (
-            <WordRow key={item.word} item={item} onFavorite={() => void toggle(item.word)} />
+            <WordRow
+              key={item.word}
+              item={item}
+              onFavorite={() => void toggle(item.word)}
+              onDelete={dev ? () => void remove(item.word) : undefined}
+            />
           ))}
         </div>
       )}
