@@ -75,7 +75,26 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK startup files
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Debug APK was not created"
+            exit 1
+          fi
+          unzip -l "$APK" > /tmp/apk-contents.txt
+          grep -q 'assets/public/index.html' /tmp/apk-contents.txt || {
+            echo "::error::APK does not contain assets/public/index.html"
+            exit 1
+          }
+          grep -q 'assets/public/assets/.*\.js' /tmp/apk-contents.txt || {
+            echo "::error::APK does not contain the JavaScript application bundle"
+            exit 1
+          }
+          echo "APK contains the offline startup page and application bundle"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

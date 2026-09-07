@@ -24,7 +24,15 @@ cp "$WIDGET_DIR/LexoraWidgetPlugin.java" "$JAVA_DIR/LexoraWidgetPlugin.java"
 cp "$WIDGET_DIR/res/layout/"*.xml "$RES_DIR/layout/"
 cp "$WIDGET_DIR/res/xml/"*.xml "$RES_DIR/xml/"
 rm -f "$RES_DIR/drawable/splash.xml"  # avoid duplicate with Capacitor splash.png
-cp "$WIDGET_DIR/res/drawable/"*.xml "$RES_DIR/drawable/"
+# Do not install a custom window background here. On Android 8+ the launcher
+# icon resolves to an adaptive-icon XML, which cannot safely be inflated from
+# a <bitmap> window background and can crash MainActivity before the WebView
+# is created. Capacitor's generated launch theme already provides a safe splash.
+rm -f "$RES_DIR/drawable/lexora_splash.xml"
+for drawable in "$WIDGET_DIR/res/drawable/"*.xml; do
+  [ "$(basename "$drawable")" = "lexora_splash.xml" ] && continue
+  cp "$drawable" "$RES_DIR/drawable/"
+done
 cp "$WIDGET_DIR/res/values/"*.xml "$RES_DIR/values/"
 
 echo "==> Applying Lexora launcher icon"
@@ -78,27 +86,27 @@ print("    widget receiver + service added")
 PY
 fi
 
-echo "==> Applying Lexora theme (prevents the initial white flash)"
+echo "==> Keeping Capacitor's safe native launch theme"
 STYLES="$RES_DIR/values/styles.xml"
-if [ -f "$STYLES" ] && ! grep -q "lexoraBackground" "$STYLES"; then
+if [ -f "$STYLES" ]; then
   python3 - "$STYLES" <<'PY'
-import re
 import sys
 
 path = sys.argv[1]
 with open(path, encoding="utf-8") as handle:
     styles = handle.read()
 
-injection = '        <item name="android:windowBackground">@drawable/lexora_splash</item>\n'
-styles = re.sub(r"(<style name=\"AppTheme\.NoActionBar\"[^>]*>\n)", r"\1" + injection, styles, count=1)
-styles = re.sub(r"(<style name=\"AppTheme\"[^>]*>\n)", r"\1" + injection, styles, count=1)
+styles = styles.replace(
+    '        <item name="android:windowBackground">@drawable/lexora_splash</item>\n',
+    '',
+)
 
 with open(path, "w", encoding="utf-8") as handle:
     handle.write(styles)
-print("    theme background set")
+print("    unsafe custom window background removed")
 PY
 else
-  echo "    theme already patched or styles.xml missing"
+  echo "    styles.xml missing"
 fi
 
 echo "==> Done. The Lexora widget is ready to build."
