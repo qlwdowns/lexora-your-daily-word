@@ -299,7 +299,7 @@ function HomePage() {
             <div className="mt-5 space-y-3">
               {existing.status === "learned" && (
                 <p className="text-sm text-muted-foreground">
-                  Esta es tu palabra de hoy. La próxima llega a medianoche.
+                  Esta es tu palabra de hoy. Tu siguiente palabra aparecerá mañana.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
