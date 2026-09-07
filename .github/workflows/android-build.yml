@@ -57,9 +57,6 @@ jobs:
           fi
           ls -la dist/client | head -20
 
-
-
-
       - name: Add Android platform
         run: npx cap add android || echo "android platform already present"
 
@@ -75,7 +72,52 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK startup files
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Debug APK was not created"
+            exit 1
+          fi
+          unzip -l "$APK" > /tmp/apk-contents.txt
+          grep -q 'assets/public/index.html' /tmp/apk-contents.txt || {
+            echo "::error::APK does not contain assets/public/index.html"
+            exit 1
+          }
+          grep -q 'assets/public/assets/.*\.js' /tmp/apk-contents.txt || {
+            echo "::error::APK does not contain the JavaScript application bundle"
+            exit 1
+          }
+          echo "APK contains the offline startup page and application bundle"
+
+      - name: Smoke test APK launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+            adb logcat -c
+            adb install -r "$APK"
+            adb shell am start -W -n com.lexora.app/.MainActivity
+            sleep 12
+            if ! adb shell pidof com.lexora.app >/dev/null; then
+              echo "::error::Lexora closed during Android startup"
+              adb logcat -d -t 500 | grep -A 80 -B 10 -E 'FATAL EXCEPTION|AndroidRuntime|com\.lexora\.app' || true
+              exit 1
+            fi
+            if adb logcat -d -t 500 | grep -qE 'FATAL EXCEPTION.*|Process: com\.lexora\.app'; then
+              echo "::error::Android reported a fatal Lexora startup error"
+              adb logcat -d -t 500 | grep -A 80 -B 10 -E 'FATAL EXCEPTION|AndroidRuntime|com\.lexora\.app' || true
+              exit 1
+            fi
+            echo "Lexora stayed open successfully"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
