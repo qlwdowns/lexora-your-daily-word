@@ -1,10 +1,14 @@
 import type { Level, QuizQuestion, WordData } from "./types";
+import { getProvider, PROVIDER_INFO, PROVIDER_MODELS, type AiProvider } from "./provider";
 
-/** Tried in order; the first model the key can use wins and is remembered. */
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-let preferredModel: string | null = null;
-const ENDPOINT = (model: string) =>
+/** Remembered per provider: the first model the key can actually use. */
+const preferredModels: Partial<Record<AiProvider, string>> = {};
+const GEMINI_ENDPOINT = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const CHAT_ENDPOINT: Record<Exclude<AiProvider, "gemini">, string> = {
+  groq: "https://api.groq.com/openai/v1/chat/completions",
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+};
 
 export class GeminiError extends Error {
   kind: "missing_key" | "invalid_key" | "quota" | "network" | "invalid_response";
@@ -14,6 +18,7 @@ export class GeminiError extends Error {
     this.name = "GeminiError";
   }
 }
+
 
 const LEVEL_GUIDE: Record<Level, string> = {
   A1: "A1: very basic, high-frequency everyday words a complete beginner needs (family, food, routines, simple verbs and adjectives).",
