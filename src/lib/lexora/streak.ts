@@ -1,4 +1,5 @@
 import { todayKey, type StreakState } from "./types";
+import { isDevMode } from "./dev";
 
 /** Visual evolution of the streak: higher streaks look more special. */
 export interface StreakTier {
@@ -109,10 +110,12 @@ function readRestores(): { month: string; used: number } {
 }
 
 export function restoresLeft(): number {
+  if (isDevMode()) return Number.POSITIVE_INFINITY;
   return Math.max(0, MONTHLY_RESTORES - readRestores().used);
 }
 
 export function consumeRestore(): boolean {
+  if (isDevMode()) return true;
   const state = readRestores();
   if (state.used >= MONTHLY_RESTORES) return false;
   try {

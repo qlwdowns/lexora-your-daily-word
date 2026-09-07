@@ -64,6 +64,8 @@ export interface LexoraStore {
   /** Every word ever served as a daily word (used to avoid repeats). */
   listUsedWords(): Promise<string[]>;
   listWords(): Promise<UserWord[]>;
+  /** Developer tool: removes every saved word (keeps streak, tests, progress). */
+  clearWords(): Promise<void>;
   saveWord(data: WordData, status: WordStatus): Promise<void>;
   toggleFavorite(word: string): Promise<void>;
   reviewWord(word: string, remembered: boolean): Promise<void>;
@@ -104,6 +106,12 @@ export function localStore(storageKey: string, apiKeyStorage = GUEST_API_KEY): L
     },
     async listWords() {
       return read().words;
+    },
+    async clearWords() {
+      const state = read();
+      state.words = [];
+      state.daily = {};
+      write(state);
     },
     async saveWord(data, status) {
       const state = read();
@@ -233,6 +241,12 @@ export function cloudStore(userId: string): LexoraStore {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((row) => rowToWord(row as Row));
+    },
+    async clearWords() {
+      const words = await db().from("user_words").delete().eq("user_id", userId);
+      if (words.error) throw words.error;
+      const daily = await db().from("daily_words").delete().eq("user_id", userId);
+      if (daily.error) throw daily.error;
     },
     async saveWord(data, status) {
       const { error } = await db()

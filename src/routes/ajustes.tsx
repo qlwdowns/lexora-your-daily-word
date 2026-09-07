@@ -12,6 +12,7 @@ import {
   LogOut,
   Trash2,
   User,
+  Wrench,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { BACKEND_SETUP_SQL } from "@/lib/lexora/byoBackend";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/lexora/provider";
 import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notifications";
 import { getLevels, setLevels } from "@/lib/lexora/prefs";
+import { isDevMode, setDevMode } from "@/lib/lexora/dev";
 import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
 
 import { isNativePlatform } from "@/lib/lexora/platform";
@@ -72,6 +74,7 @@ function SettingsPage() {
   const [reminderTime, setReminderTime] = useState("09:00");
   const [showSql, setShowSql] = useState(false);
   const [canPin, setCanPin] = useState(false);
+  const [devMode, setDevModeState] = useState(false);
 
   const [levels, setLevelsState] = useState<Level[]>(["B1", "B2"]);
 
@@ -82,6 +85,7 @@ function SettingsPage() {
   useEffect(() => {
     setLevelsState(getLevels());
     setProviderState(getProvider());
+    setDevModeState(isDevMode());
   }, []);
 
 
@@ -95,6 +99,19 @@ function SettingsPage() {
     setLevelsState(ordered);
     setLevels(ordered);
     toast.success(`Niveles guardados: ${ordered.join(", ")}.`);
+  };
+
+  const wipeWords = async () => {
+    if (!window.confirm("¿Borrar todas tus palabras guardadas? Tu racha no se toca.")) return;
+    setBusy(true);
+    try {
+      await store.clearWords();
+      toast.success("Palabras borradas.");
+    } catch {
+      toast.error("No pudimos borrar las palabras. Inténtalo otra vez.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const copySql = async () => {
@@ -397,47 +414,86 @@ function SettingsPage() {
         </div>
       </section>
 
+      <section className="card-surface animate-rise mt-4 px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <Cloud className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Nube de Lexora</p>
+            <p className="truncate text-xs text-muted-foreground">
+              Tu progreso se guarda en la nube compartida.
+            </p>
+          </div>
+          <Badge className="shrink-0 rounded-full border-0 bg-success/20 text-success">Activa</Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Copiar código de preparación"
+            onClick={() => void copySql()}
+            className="h-8 w-8 shrink-0 rounded-lg"
+          >
+            <Copy className="h-4 w-4" />
+          </Button>
+        </div>
+        {showSql && (
+          <Textarea
+            readOnly
+            value={BACKEND_SETUP_SQL}
+            onFocus={(e) => e.currentTarget.select()}
+            className="mt-3 h-40 rounded-xl font-mono text-xs"
+            aria-label="Código de preparación"
+          />
+        )}
+      </section>
+
       <section className="card-surface animate-rise mt-4 px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-            <Cloud className="h-5 w-5" />
+            <Wrench className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-bold">Nube de Lexora</h2>
-              <Badge className="rounded-full border-0 bg-success/20 text-success">
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-                Activa
-              </Badge>
-            </div>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Todas las cuentas y todo el progreso se guardan en la nube compartida de Lexora, la
-              misma para cualquier teléfono u ordenador. El registro y el acceso son solo con correo
-              (Gmail) y contraseña.
+            <h2 className="font-display text-lg font-bold">Opciones de desarrollador</h2>
+            <p className="mt-1.5 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+              Aviso: esta función está destinada exclusivamente a tareas de desarrollo y pruebas. Se
+              recomienda mantenerla desactivada salvo que sea necesaria.
             </p>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => void copySql()} className="rounded-xl">
-                <Copy className="mr-1 h-4 w-4" />
-                Copiar código de preparación
-              </Button>
-              <Button variant="ghost" onClick={() => setShowSql((v) => !v)} className="rounded-xl">
-                {showSql ? "Ocultar código" : "Ver código"}
-              </Button>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Solo hace falta una vez: pega ese código en el editor SQL de la nube para crear las
-              tablas de palabras, tests y rachas.
-            </p>
-
-            {showSql && (
-              <Textarea
-                readOnly
-                value={BACKEND_SETUP_SQL}
-                onFocus={(e) => e.currentTarget.select()}
-                className="mt-3 h-48 rounded-xl font-mono text-xs"
-                aria-label="Código de preparación"
+            <div className="mt-3 flex items-center gap-2">
+              <Switch
+                id="devmode"
+                checked={devMode}
+                onCheckedChange={(v) => {
+                  setDevModeState(v);
+                  setDevMode(v);
+                  toast.success(v ? "Opciones de desarrollador activadas." : "Desactivadas.");
+                }}
               />
+              <Label htmlFor="devmode" className="text-sm">
+                Activado
+              </Label>
+            </div>
+
+            {devMode && (
+              <div className="mt-4 space-y-3 border-t border-border pt-4">
+                <div>
+                  <p className="text-sm font-semibold">Borrar mis palabras</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Elimina todas tus palabras guardadas, aquí y en la nube. No afecta a tu racha,
+                    tus días ni tus tests.
+                  </p>
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void wipeWords()}
+                    className="mt-2 rounded-xl text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="mr-1 h-4 w-4" />
+                    Borrar todas mis palabras
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Recuperación de racha sin límite: puedes recuperarla las veces que quieras, aunque
+                  la perdieras hace días (se recupera hasta el día en que se perdió).
+                </p>
+              </div>
             )}
           </div>
         </div>
