@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BookOpen, CloudOff, Flame, PartyPopper, RefreshCw, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
@@ -52,6 +52,8 @@ function HomePage() {
   const [restores, setRestores] = useState(0);
   const [pending, setPending] = useState(0);
   const [learnedCount, setLearnedCount] = useState(0);
+  const generatingRef = useRef(false);
+  const generatedDayRef = useRef<string | null>(null);
 
   const day = todayKey();
   const yesterdayDay = todayKey(new Date(Date.now() - 86400000));
@@ -89,12 +91,21 @@ function HomePage() {
         setWord(null);
         return;
       }
-      const used = await store.listUsedWords();
-      const exclusions = [...list.map((w) => w.word), ...used];
-      const generated = await generateDailyWord(key, exclusions, getLevels());
-      await store.saveDailyWord(day, generated);
-      setWord(generated);
-      void publishWidgetWord(generated);
+      // Only ever one generation per day and never two at the same time, so a
+      // re-render or session refresh cannot spend extra AI requests.
+      if (generatingRef.current || generatedDayRef.current === day) return;
+      generatingRef.current = true;
+      try {
+        const used = await store.listUsedWords();
+        const exclusions = [...list.map((w) => w.word), ...used];
+        const generated = await generateDailyWord(key, exclusions, getLevels());
+        generatedDayRef.current = day;
+        await store.saveDailyWord(day, generated);
+        setWord(generated);
+        void publishWidgetWord(generated);
+      } finally {
+        generatingRef.current = false;
+      }
     } catch (err) {
       setWord(null);
       setError(err instanceof GeminiError ? err.message : "No pudimos preparar tu palabra de hoy.");
@@ -102,6 +113,7 @@ function HomePage() {
       setLoading(false);
     }
   }, [store, day, yesterdayDay, session]);
+
 
   useEffect(() => {
     if (authLoading) return;
@@ -129,6 +141,7 @@ function HomePage() {
 
   /** Replaces today's word with a fresh one (used by "Ya la sabía"). */
   const regenerate = async (skip: string[]) => {
+    if (generatingRef.current) return;
     const key = await store.getApiKey();
     if (!key) {
       setError("Añade tu clave de IA en Ajustes para generar otra palabra.");
@@ -137,10 +150,16 @@ function HomePage() {
     const list = await store.listWords();
     const used = await store.listUsedWords();
     const exclusions = [...list.map((w) => w.word), ...used, ...skip];
-    const generated = await generateDailyWord(key, exclusions, getLevels());
-    await store.saveDailyWord(day, generated);
-    setWord(generated);
-    void publishWidgetWord(generated);
+    generatingRef.current = true;
+    try {
+      const generated = await generateDailyWord(key, exclusions, getLevels());
+      generatedDayRef.current = day;
+      await store.saveDailyWord(day, generated);
+      setWord(generated);
+      void publishWidgetWord(generated);
+    } finally {
+      generatingRef.current = false;
+    }
   };
 
   const retryAnother = async () => {
