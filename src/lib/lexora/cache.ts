@@ -51,6 +51,10 @@ export function withCache(store: LexoraStore, scope: string): LexoraStore {
       await store.clearWords();
       invalidate(scope);
     },
+    deleteWord: async (word) => {
+      await store.deleteWord(word);
+      invalidate(scope);
+    },
     saveWord: async (data, status) => {
       await store.saveWord(data, status);
       invalidate(scope);

@@ -66,6 +66,8 @@ export interface LexoraStore {
   listWords(): Promise<UserWord[]>;
   /** Developer tool: removes every saved word (keeps streak, tests, progress). */
   clearWords(): Promise<void>;
+  /** Removes a single saved word. */
+  deleteWord(word: string): Promise<void>;
   saveWord(data: WordData, status: WordStatus): Promise<void>;
   toggleFavorite(word: string): Promise<void>;
   reviewWord(word: string, remembered: boolean): Promise<void>;
@@ -106,6 +108,11 @@ export function localStore(storageKey: string, apiKeyStorage = GUEST_API_KEY): L
     },
     async listWords() {
       return read().words;
+    },
+    async deleteWord(word) {
+      const state = read();
+      state.words = state.words.filter((w) => w.word !== word);
+      write(state);
     },
     async clearWords() {
       const state = read();
@@ -241,6 +248,14 @@ export function cloudStore(userId: string): LexoraStore {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((row) => rowToWord(row as Row));
+    },
+    async deleteWord(word) {
+      const { error } = await db()
+        .from("user_words")
+        .delete()
+        .eq("user_id", userId)
+        .eq("word", word);
+      if (error) throw error;
     },
     async clearWords() {
       const words = await db().from("user_words").delete().eq("user_id", userId);

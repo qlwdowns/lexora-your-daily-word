@@ -50,6 +50,7 @@ function HomePage() {
   const [celebrate, setCelebrate] = useState(false);
   const [lostStreak, setLostStreak] = useState(false);
   const [restores, setRestores] = useState(0);
+  const [activeToday, setActiveToday] = useState(true);
   const [pending, setPending] = useState(0);
   const [learnedCount, setLearnedCount] = useState(0);
   const generatingRef = useRef(false);
@@ -79,6 +80,7 @@ function HomePage() {
       setStreak(streakState.current_streak);
       setLearnedCount(list.filter((w) => w.status === "learned").length);
       setLostStreak(isStreakLost(streakState));
+      setActiveToday(streakState.last_active === day);
       setRestores(restoresLeft());
       setPending(pendingCount(session?.user.id ?? null));
 
@@ -122,6 +124,8 @@ function HomePage() {
 
   useEffect(() => onLevelsChange(() => void load()), [load]);
 
+  const canRestore = restores > 0;
+
   const recoverStreak = async () => {
     if (!consumeRestore()) {
       toast.error("Ya usaste tus 5 recuperaciones de este mes.");
@@ -131,6 +135,7 @@ function HomePage() {
       await store.restoreStreak();
       const next = await store.touchStreak();
       setStreak(next.current_streak);
+      setActiveToday(next.last_active === day);
       setLostStreak(false);
       setRestores(restoresLeft());
       toast.success("¡Racha recuperada!");
@@ -194,6 +199,7 @@ function HomePage() {
 
       const next = await store.touchStreak();
       setStreak(next.current_streak);
+      setActiveToday(true);
       const list = await store.listWords();
       setWords(list);
       setLearnedCount(list.filter((w) => w.status === "learned").length);
@@ -220,7 +226,29 @@ function HomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">Tu palabra. Cada día.</p>
         </div>
-        <StreakPill streak={streak} />
+        <StreakPill
+          streak={streak}
+          activeToday={activeToday}
+          action={
+            lostStreak ? (
+              canRestore ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => void recoverStreak()}
+                >
+                  <Flame className="mr-1 h-3.5 w-3.5" />
+                  Recuperar
+                </Button>
+              ) : (
+                <span className="rounded-full border border-border bg-muted px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+                  No es posible recuperar
+                </span>
+              )
+            ) : undefined
+          }
+        />
       </header>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -234,31 +262,6 @@ function HomePage() {
           </span>
         )}
       </div>
-
-      {lostStreak && (
-        <div className="card-surface animate-rise mb-5 flex flex-wrap items-center justify-between gap-3 border-accent/40 px-5 py-4">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
-              <Flame className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="font-display text-base font-bold">Perdiste tu racha de {streak} días</p>
-              <p className="text-sm text-muted-foreground">
-                {!Number.isFinite(restores)
-                  ? "Puedes recuperarla sin límite (opciones de desarrollador activadas)."
-                  : restores > 0
-                    ? `Puedes recuperarla: te quedan ${restores} de 5 recuperaciones este mes.`
-                    : "Ya usaste tus 5 recuperaciones de este mes."}
-              </p>
-            </div>
-          </div>
-          {restores > 0 && (
-            <Button className="rounded-xl" onClick={() => void recoverStreak()}>
-              Recuperar racha
-            </Button>
-          )}
-        </div>
-      )}
 
       {isWeekend() && (
         <Link
