@@ -133,13 +133,17 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
 
   for (const model of candidates) {
     let attempt: Response | null = null;
-    // Up to 3 tries per model with growing pauses so a temporary overload
-    // does not become a visible error.
-    for (let tries = 0; tries < 3; tries += 1) {
+    // A rate limit (429) means the key has no quota left: stop right away so we
+    // never burn extra requests. Only a real server overload (5xx) is retried,
+    // and just once, with a short pause.
+    for (let tries = 0; tries < 2; tries += 1) {
       attempt = await requestModel(provider, apiKey, model, prompt);
-      if (!isOverloaded(attempt.status)) break;
+      if (attempt.status === 429) {
+        throw new GeminiError("quota", `Has alcanzado el límite de tu API key de ${label}.`);
+      }
+      if (attempt.status < 500) break;
       lastStatus = attempt.status;
-      if (tries < 2) await wait(900 * (tries + 1));
+      if (tries < 1) await wait(1200);
     }
     if (!attempt) continue;
     if (attempt.status === 404) continue; // model not available for this key
@@ -148,6 +152,7 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
     used = model;
     break;
   }
+
 
   if (!res) {
     if (lastStatus === 429) {
