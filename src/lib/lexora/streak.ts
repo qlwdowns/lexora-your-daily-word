@@ -20,49 +20,54 @@ export const STREAK_TIERS: StreakTier[] = [
   {
     min: 1,
     label: "En marcha",
-    pill: "border-accent/50 bg-accent/20 text-accent-foreground",
-    glow: "shadow-[0_0_0_1px_hsl(var(--accent)/0.25)]",
+    pill:
+      "border-accent/50 bg-accent/20 text-accent-foreground dark:border-accent dark:bg-accent/35 dark:text-accent",
+    glow: "shadow-[0_0_0_1px_hsl(var(--accent)/0.25)] dark:shadow-[0_0_0_2px_hsl(var(--accent)/0.45)]",
   },
   {
     min: 10,
     label: "Constante",
-    pill: "border-success/50 bg-success/20 text-success",
-    glow: "shadow-[0_0_0_1px_hsl(var(--success)/0.25)]",
+    pill:
+      "border-success/50 bg-success/20 text-success dark:border-success dark:bg-success/35 dark:text-success-foreground",
+    glow: "shadow-[0_0_0_1px_hsl(var(--success)/0.25)] dark:shadow-[0_0_0_2px_hsl(var(--success)/0.45)]",
   },
   {
     min: 30,
     label: "Imparable",
-    pill: "border-primary/50 bg-primary/20 text-primary",
-    glow: "shadow-[0_0_0_1px_hsl(var(--primary)/0.25)]",
+    pill:
+      "border-primary/50 bg-primary/20 text-primary dark:border-primary dark:bg-primary/35 dark:text-primary-foreground",
+    glow: "shadow-[0_0_0_1px_hsl(var(--primary)/0.25)] dark:shadow-[0_0_0_2px_hsl(var(--primary)/0.45)]",
   },
   {
     min: 50,
     label: "Fuego azul",
-    pill: "border-0 bg-primary text-primary-foreground",
+    pill: "border-0 bg-primary text-primary-foreground dark:ring-2 dark:ring-primary/40",
     glow: "shadow-streak",
   },
   {
     min: 100,
     label: "Élite",
-    pill: "border-0 bg-accent-gradient text-accent-foreground",
+    pill: "border-0 bg-accent-gradient text-accent-foreground dark:ring-2 dark:ring-accent/40",
     glow: "shadow-streak",
   },
   {
     min: 200,
     label: "Leyenda",
-    pill: "border-0 bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white",
+    pill: "border-0 bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white dark:ring-2 dark:ring-fuchsia-300/40",
     glow: "shadow-streak",
   },
   {
     min: 400,
     label: "Mítico",
-    pill: "border-0 bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white",
+    pill:
+      "border-0 bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white dark:ring-2 dark:ring-amber-300/40",
     glow: "shadow-streak",
   },
   {
     min: 500,
     label: "Inmortal",
-    pill: "border-0 bg-gradient-to-r from-cyan-300 via-sky-500 to-indigo-600 text-white",
+    pill:
+      "border-0 bg-gradient-to-r from-cyan-300 via-sky-500 to-indigo-600 text-white dark:ring-2 dark:ring-cyan-300/40",
     glow: "shadow-streak",
   },
 ];

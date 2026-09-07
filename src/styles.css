@@ -168,6 +168,8 @@
     oklch(0.245 0.032 240) 0%,
     oklch(0.215 0.03 242) 100%
   );
+
+  --shadow-streak: 0 0 0 2px oklch(0.78 0.14 78 / 0.55), 0 12px 40px -6px oklch(0.78 0.14 78 / 0.5);
 }
 
 @layer base {
@@ -309,9 +311,22 @@
   animation: streak-shine 2.4s ease-in-out infinite;
 }
 
+.dark .streak-shine {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.55) 50%,
+    transparent 100%
+  );
+}
+
 .streak-flame {
   animation: streak-flame 1.2s ease-in-out infinite;
   filter: drop-shadow(0 0 6px oklch(0.7 0.14 60 / 0.7));
+}
+
+.dark .streak-flame {
+  filter: drop-shadow(0 0 10px oklch(0.85 0.14 60 / 0.9));
 }
 
 @media (prefers-reduced-motion: reduce) {
