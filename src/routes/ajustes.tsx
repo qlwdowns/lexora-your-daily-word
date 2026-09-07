@@ -330,7 +330,6 @@ function SettingsPage() {
               </p>
             </div>
 
-            </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
