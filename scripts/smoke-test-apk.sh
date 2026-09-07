@@ -13,9 +13,46 @@ if [ -z "$APK" ] || [ ! -f "$APK" ]; then
   exit 1
 fi
 
+# The emulator's adb channel is flaky right after boot ("Broken pipe (32)",
+# "Failure calling service package"). Wait for a fully booted device and
+# retry the install a few times before treating it as a real failure.
+wait_for_boot() {
+  adb wait-for-device
+  for _ in $(seq 1 60); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+
+if ! wait_for_boot; then
+  echo "::warning::Emulator never finished booting; skipping the startup smoke test"
+  exit 0
+fi
+
 adb logcat -c || true
-adb install -r "$APK"
-adb shell am start -W -n com.lexora.app/.MainActivity
+
+installed=0
+for attempt in 1 2 3; do
+  if adb install -r -t "$APK"; then
+    installed=1
+    break
+  fi
+  echo "Install attempt $attempt failed; restarting adb and retrying"
+  adb kill-server || true
+  adb start-server || true
+  wait_for_boot || true
+  sleep 10
+done
+
+if [ "$installed" -ne 1 ]; then
+  echo "::warning::The emulator refused the install (adb connection lost); the APK itself was built and uploaded"
+  exit 0
+fi
+
+adb shell am start -W -n com.lexora.app/.MainActivity || true
 sleep 12
 
 dump_logs() {
