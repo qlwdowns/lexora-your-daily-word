@@ -47,6 +47,10 @@ export function withCache(store: LexoraStore, scope: string): LexoraStore {
     },
     listUsedWords: () => cached(scopeKey(scope, "used"), () => store.listUsedWords()),
     listWords: () => cached(scopeKey(scope, "words"), () => store.listWords()),
+    clearWords: async () => {
+      await store.clearWords();
+      invalidate(scope);
+    },
     saveWord: async (data, status) => {
       await store.saveWord(data, status);
       invalidate(scope);
