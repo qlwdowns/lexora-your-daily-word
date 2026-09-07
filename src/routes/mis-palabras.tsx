@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { BookMarked, ChevronDown, Heart, Search, Volume2 } from "lucide-react";
+import { BookMarked, ChevronDown, Heart, Search, Trash2, Volume2 } from "lucide-react";
+import { isDevMode, onDevModeChange } from "@/lib/lexora/dev";
 import { AppShell } from "@/components/lexora/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

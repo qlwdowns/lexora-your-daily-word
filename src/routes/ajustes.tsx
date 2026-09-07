@@ -101,18 +101,6 @@ function SettingsPage() {
     toast.success(`Niveles guardados: ${ordered.join(", ")}.`);
   };
 
-  const wipeWords = async () => {
-    if (!window.confirm("¿Borrar todas tus palabras guardadas? Tu racha no se toca.")) return;
-    setBusy(true);
-    try {
-      await store.clearWords();
-      toast.success("Palabras borradas.");
-    } catch {
-      toast.error("No pudimos borrar las palabras. Inténtalo otra vez.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const copySql = async () => {
     try {
