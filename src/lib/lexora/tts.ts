@@ -1,19 +1,22 @@
+import { registerPlugin } from "@capacitor/core";
+
 export type Accent = "us" | "uk";
 
 interface NativeTtsPlugin {
   speak: (options: { text: string; accent: Accent }) => Promise<void>;
 }
 
+const LexoraTts = registerPlugin<NativeTtsPlugin>("LexoraTts");
+
 function nativeTts(): NativeTtsPlugin | undefined {
   if (typeof window === "undefined") return undefined;
   const cap = window as unknown as {
     Capacitor?: {
       isNativePlatform?: () => boolean;
-      Plugins?: Record<string, unknown>;
     };
   };
   if (!cap.Capacitor?.isNativePlatform?.()) return undefined;
-  return cap.Capacitor.Plugins?.["LexoraTts"] as NativeTtsPlugin | undefined;
+  return LexoraTts;
 }
 
 function pickVoice(accent: Accent): SpeechSynthesisVoice | null {
