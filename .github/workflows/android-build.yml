@@ -42,19 +42,33 @@ jobs:
       - name: Ensure static entry document
         run: |
           set -euo pipefail
-          if [ ! -f dist/client/index.html ]; then
-            echo "dist/client/index.html missing — looking for the prerendered shell elsewhere"
-            CANDIDATE="$(find dist .output -maxdepth 4 -name 'index.html' -not -path '*/assets/*' 2>/dev/null | head -1 || true)"
-            if [ -n "$CANDIDATE" ]; then
-              echo "using $CANDIDATE"
-              mkdir -p dist/client
-              cp "$CANDIDATE" dist/client/index.html
-            else
-              echo "::error::No prerendered index.html was produced. Prerender log follows."
-              grep -iE 'prerender|spa|warn|error' /tmp/web-build.log | tail -40 || true
-              exit 1
+          # Lovable writes the client to dist/client, while a regular GitHub
+          # runner can write the same complete client build to .output/public.
+          # Normalize either output into Capacitor's configured webDir.
+          SOURCE_DIR=""
+          for dir in dist/client .output/public dist/public; do
+            BUNDLE="$(find "$dir/assets" -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
+            if [ -f "$dir/index.html" ] && [ -n "$BUNDLE" ]; then
+              SOURCE_DIR="$dir"
+              break
             fi
+          done
+
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "::error::No complete prerendered client build was produced. Build log follows."
+            grep -iE 'prerender|spa|warn|error' /tmp/web-build.log | tail -60 || true
+            echo "Possible build outputs:"
+            find dist .output -maxdepth 4 -type f 2>/dev/null | sort | head -120 || true
+            exit 1
           fi
+
+          if [ "$SOURCE_DIR" != "dist/client" ]; then
+            echo "Normalizing complete client build from $SOURCE_DIR to dist/client"
+            rm -rf dist/client
+            mkdir -p dist/client
+            cp -a "$SOURCE_DIR/." dist/client/
+          fi
+
           WEB_BUNDLE="$(find dist/client/assets -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' \) -print -quit 2>/dev/null || true)"
           if [ -z "$WEB_BUNDLE" ]; then
             echo "::error::The web build produced index.html but no JavaScript bundle in dist/client/assets"
