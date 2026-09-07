@@ -9,6 +9,7 @@ APP_MAIN="$ROOT/android/app/src/main"
 JAVA_DIR="$APP_MAIN/java/com/lexora/app"
 RES_DIR="$APP_MAIN/res"
 MANIFEST="$APP_MAIN/AndroidManifest.xml"
+PLUGINS_JSON="$APP_MAIN/assets/capacitor.plugins.json"
 
 if [ ! -d "$APP_MAIN" ]; then
   echo "android/ project not found. Run: npx cap add android" >&2
@@ -34,6 +35,24 @@ for drawable in "$WIDGET_DIR/res/drawable/"*.xml; do
   cp "$drawable" "$RES_DIR/drawable/"
 done
 cp "$WIDGET_DIR/res/values/"*.xml "$RES_DIR/values/"
+
+echo "==> Registering the widget bridge without modifying app startup"
+python3 - "$PLUGINS_JSON" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as handle:
+    plugins = json.load(handle)
+
+classpath = "com.lexora.app.LexoraWidgetPlugin"
+if not any(plugin.get("classpath") == classpath for plugin in plugins):
+    plugins.append({"pkg": "lexora-widget", "classpath": classpath})
+
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(plugins, handle, ensure_ascii=False, indent=2)
+    handle.write("\n")
+PY
 
 echo "==> Applying Lexora launcher icon"
 for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
