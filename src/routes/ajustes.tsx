@@ -45,12 +45,12 @@ export const Route = createFileRoute("/ajustes")({
       { title: "Ajustes — Lexora" },
       {
         name: "description",
-        content: "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lexora.",
+        content: "Elige tu servicio de IA (Gemini, Groq u OpenRouter), los recordatorios diarios y tu cuenta.",
       },
       { property: "og:title", content: "Ajustes — Lexora" },
       {
         property: "og:description",
-        content: "Tu clave de Gemini, tus recordatorios y tu cuenta, solo para ti.",
+        content: "Tu clave de IA, tus recordatorios y tu cuenta, solo para ti.",
       },
     ],
   }),
@@ -513,7 +513,7 @@ function SettingsPage() {
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Estás usando Lexora sin cuenta. Regístrate con tu Gmail y una contraseña y tu
-                  progreso se guardará en la nube (tu clave de Gemini nunca se copia).
+                  progreso se guardará en la nube (tu clave de IA nunca se copia).
                 </p>
                 <Button asChild className="mt-3 rounded-xl">
                   <Link to="/auth">Crear cuenta o entrar</Link>

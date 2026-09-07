@@ -131,7 +131,7 @@ function HomePage() {
   const regenerate = async (skip: string[]) => {
     const key = await store.getApiKey();
     if (!key) {
-      setError("Añade tu clave de Gemini para generar otra palabra.");
+      setError("Añade tu clave de IA en Ajustes para generar otra palabra.");
       return;
     }
     const list = await store.listWords();
