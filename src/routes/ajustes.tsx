@@ -267,9 +267,40 @@ function SettingsPage() {
               )}
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Lexora usa tu propia clave de Gemini, solo para tu cuenta. Consigue una gratis en
-              Google AI Studio y pégala aquí.
+              Elige el servicio de inteligencia artificial que quieras y pega su clave. Solo se usa
+              en tu cuenta.
             </p>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              {AI_PROVIDERS.map((p) => {
+                const active = provider === p;
+                return (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setProviderState(p);
+                      setProvider(p);
+                      toast.success(`Servicio elegido: ${PROVIDER_INFO[p].label}.`);
+                    }}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-xl border px-4 py-3 text-left transition-all",
+                      active
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-primary/40 hover:bg-secondary/50",
+                    )}
+                  >
+                    <span className="font-display flex items-center justify-between gap-2 text-sm font-bold">
+                      {PROVIDER_INFO[p].label}
+                      {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {PROVIDER_INFO[p].hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {savedKey && (
               <p className="mt-3 rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
@@ -278,18 +309,25 @@ function SettingsPage() {
             )}
 
             <div className="mt-4 space-y-2">
-              <Label htmlFor="gemini-key" className="text-xs">
-                {savedKey ? "Reemplazar la clave" : "API key de Gemini"}
+              <Label htmlFor="ai-key" className="text-xs">
+                {savedKey
+                  ? "Reemplazar la clave"
+                  : `API key de ${PROVIDER_INFO[provider].label}`}
               </Label>
               <Input
-                id="gemini-key"
+                id="ai-key"
                 type="password"
                 autoComplete="off"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="AIza..."
+                placeholder={PROVIDER_INFO[provider].placeholder}
                 className="rounded-xl font-mono"
               />
+              <p className="text-xs text-muted-foreground">
+                Consíguela en {PROVIDER_INFO[provider].where}.
+              </p>
+            </div>
+
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
