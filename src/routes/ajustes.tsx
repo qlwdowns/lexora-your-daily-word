@@ -63,6 +63,8 @@ function SettingsPage() {
   const { store, session, loading: authLoading, signOut } = useLexora();
   const navigate = useNavigate();
   const [savedKey, setSavedKey] = useState("");
+  const [provider, setProviderState] = useState<AiProvider>("gemini");
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
