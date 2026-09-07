@@ -1,15 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, PartyPopper, RotateCcw, Volume2, X } from "lucide-react";
+import { BookOpen, Check, Lightbulb, PartyPopper, RotateCcw, Volume2, X } from "lucide-react";
 import { AppShell } from "@/components/lexora/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
-import { dueForReview } from "@/lib/lexora/store";
+import { buildPracticeTest } from "@/lib/lexora/practice";
 import { speak } from "@/lib/lexora/tts";
-import type { UserWord } from "@/lib/lexora/types";
+import type { QuizQuestion, UserWord } from "@/lib/lexora/types";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/repasar")({
   head: () => ({
@@ -18,12 +19,12 @@ export const Route = createFileRoute("/repasar")({
       {
         name: "description",
         content:
-          "Repaso espaciado en Lexora: refuerza justo las palabras que estás a punto de olvidar.",
+          "Test de repaso de Lexora: practica el significado, el uso y los ejemplos de tus palabras guardadas.",
       },
       { property: "og:title", content: "Repasar — Lexora" },
       {
         property: "og:description",
-        content: "Lexora elige automáticamente qué palabras necesitas repasar hoy.",
+        content: "Un test rápido con tus propias palabras, disponible cuando quieras y sin conexión.",
       },
     ],
   }),
@@ -32,36 +33,51 @@ export const Route = createFileRoute("/repasar")({
 
 function ReviewPage() {
   const { store, loading: authLoading } = useLexora();
-  const [queue, setQueue] = useState<UserWord[]>([]);
+  const [words, setWords] = useState<UserWord[]>([]);
+  const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [done, setDone] = useState(false);
-  const [correct, setCorrect] = useState(0);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
     void (async () => {
       setLoading(true);
       try {
-        const words = await store.listWords();
-        setQueue(dueForReview(words).slice(0, 10));
+        setWords(await store.listWords());
       } finally {
         setLoading(false);
       }
     })();
   }, [store, authLoading]);
 
-  const current = queue[index];
+  const start = () => {
+    const test = buildPracticeTest(words);
+    setQuestions(test);
+    setIndex(0);
+    setSelected(null);
+    setScore(0);
+    setFinished(false);
+  };
 
-  const answer = async (remembered: boolean) => {
-    if (!current) return;
-    await store.reviewWord(current.word, remembered);
-    if (remembered) setCorrect((c) => c + 1);
-    setRevealed(false);
-    if (index + 1 >= queue.length) {
+  const current = questions?.[index];
+
+  const choose = async (option: number) => {
+    if (selected !== null || !current) return;
+    setSelected(option);
+    const correct = option === current.correct_index;
+    if (correct) setScore((s) => s + 1);
+    if (current.word) await store.reviewWord(current.word, correct);
+  };
+
+  const next = async () => {
+    if (!questions) return;
+    setSelected(null);
+    if (index + 1 >= questions.length) {
       await store.touchStreak();
-      setDone(true);
+      setFinished(true);
     } else {
       setIndex((i) => i + 1);
     }
@@ -72,13 +88,13 @@ function ReviewPage() {
       <header className="mb-5">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Repasar</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Solo lo que toca hoy. Rápido y sin agobios.
+          Un test rápido con tus propias palabras: significados, uso y frases.
         </p>
       </header>
 
       {loading || authLoading ? (
         <Skeleton className="h-72 w-full rounded-2xl" />
-      ) : done ? (
+      ) : finished && questions ? (
         <div className="card-surface animate-pop-in flex flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-success/20 text-success">
             <PartyPopper className="h-7 w-7" />
@@ -86,89 +102,131 @@ function ReviewPage() {
           <div>
             <h2 className="font-display text-xl font-bold">¡Repaso completado!</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Recordaste {correct} de {queue.length} palabras.
+              Acertaste {score} de {questions.length} preguntas.
             </p>
           </div>
-          <Button asChild className="rounded-xl">
-            <Link to="/">Volver al inicio</Link>
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button className="rounded-xl" onClick={start}>
+              <RotateCcw className="mr-1 h-4 w-4" />
+              Repasar otra vez
+            </Button>
+            <Button asChild variant="secondary" className="rounded-xl">
+              <Link to="/">Volver al inicio</Link>
+            </Button>
+          </div>
         </div>
-      ) : !current ? (
+      ) : !questions ? (
         <div className="card-surface animate-rise flex flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
-            <RotateCcw className="h-6 w-6" />
+            <BookOpen className="h-6 w-6" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold">Nada que repasar ahora</h2>
+            <h2 className="font-display text-lg font-bold">
+              {words.length < 4 ? "Aún faltan palabras" : "Test de repaso"}
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Vuelve más tarde: iremos programando tus palabras poco a poco.
+              {words.length < 4
+                ? "Guarda al menos 4 palabras para poder repasarlas en forma de test."
+                : "10 preguntas sobre tus palabras guardadas. Funciona sin conexión y sin gastar tu clave."}
             </p>
           </div>
+          {words.length < 4 ? (
+            <Button asChild className="rounded-xl">
+              <Link to="/">Ver la palabra de hoy</Link>
+            </Button>
+          ) : (
+            <Button size="lg" className="rounded-xl" onClick={start}>
+              Repasar ahora
+            </Button>
+          )}
+        </div>
+      ) : !current ? (
+        <div className="card-surface flex flex-col items-center gap-4 px-6 py-12 text-center">
+          <p className="text-sm text-muted-foreground">
+            No pudimos armar el test con tus palabras actuales.
+          </p>
           <Button asChild className="rounded-xl">
-            <Link to="/">Ver la palabra de hoy</Link>
+            <Link to="/mis-palabras">Ver mis palabras</Link>
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <Progress value={((index + 1) / queue.length) * 100} className="h-2" />
+            <Progress value={((index + 1) / questions.length) * 100} className="h-2" />
             <span className="text-xs font-medium text-muted-foreground">
-              {index + 1}/{queue.length}
+              {index + 1}/{questions.length}
             </span>
           </div>
 
-          <div className="card-surface animate-pop-in px-6 py-10 text-center">
-            <Badge variant="secondary" className="rounded-full">
-              {current.level}
-            </Badge>
-            <div className="mt-4 flex items-center justify-center gap-3">
-              <h2 className="font-display text-4xl font-extrabold">{current.word}</h2>
-              <button
-                onClick={() => speak(current.word)}
-                aria-label={`Escuchar ${current.word}`}
-                className="rounded-full p-2 text-primary transition-transform hover:scale-110"
-              >
-                <Volume2 className="h-5 w-5" />
-              </button>
+          <div className="card-surface animate-pop-in px-5 py-6 sm:px-6">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-display text-lg font-bold leading-snug">{current.question}</p>
+              {current.word ? (
+                <button
+                  onClick={() => speak(current.word)}
+                  aria-label={`Escuchar ${current.word}`}
+                  className="shrink-0 rounded-full p-2 text-primary transition-transform hover:scale-110"
+                >
+                  <Volume2 className="h-5 w-5" />
+                </button>
+              ) : null}
             </div>
 
-            {revealed ? (
-              <div className="animate-rise mt-5 space-y-2">
-                <p className="text-lg font-semibold text-primary">{current.data.meaning_es}</p>
-                <p className="text-sm text-muted-foreground">{current.data.definition_en}</p>
-                <p className="text-sm italic">“{current.data.example_en}”</p>
+            <div className="mt-5 space-y-2.5">
+              {current.options.map((option, i) => {
+                const isCorrect = i === current.correct_index;
+                const isPicked = selected === i;
+                return (
+                  <button
+                    key={option}
+                    onClick={() => void choose(i)}
+                    disabled={selected !== null}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all",
+                      selected === null
+                        ? "border-border hover:border-primary/50 hover:bg-secondary/60"
+                        : isCorrect
+                          ? "border-success bg-success/10"
+                          : isPicked
+                            ? "border-destructive bg-destructive/10"
+                            : "border-border opacity-60",
+                    )}
+                  >
+                    <span>{option}</span>
+                    {selected !== null && isCorrect ? (
+                      <Check className="h-4 w-4 shrink-0 text-success" />
+                    ) : selected !== null && isPicked ? (
+                      <X className="h-4 w-4 shrink-0 text-destructive" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selected !== null ? (
+              <div className="animate-rise mt-5 space-y-4">
+                <div className="rounded-xl bg-secondary/70 p-4">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    Explicación
+                  </p>
+                  <p className="mt-1.5 text-sm">{current.explanation}</p>
+                </div>
+                <Button size="lg" className="w-full rounded-xl" onClick={() => void next()}>
+                  {index + 1 >= questions.length ? "Ver resultado" : "Siguiente"}
+                </Button>
               </div>
             ) : (
-              <p className="mt-6 text-sm text-muted-foreground">¿Recuerdas qué significa?</p>
+              <p className="mt-4 text-center text-xs text-muted-foreground">
+                Elige la opción correcta
+              </p>
             )}
+          </div>
 
-            <div className="mt-7">
-              {revealed ? (
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  <Button
-                    size="lg"
-                    onClick={() => void answer(true)}
-                    className="flex-1 rounded-xl transition-transform active:scale-95"
-                  >
-                    <Check className="mr-1 h-4 w-4" />
-                    La recordaba
-                  </Button>
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    onClick={() => void answer(false)}
-                    className="flex-1 rounded-xl transition-transform active:scale-95"
-                  >
-                    <X className="mr-1 h-4 w-4" />
-                    No la recordaba
-                  </Button>
-                </div>
-              ) : (
-                <Button size="lg" className="w-full rounded-xl" onClick={() => setRevealed(true)}>
-                  Mostrar respuesta
-                </Button>
-              )}
-            </div>
+          <div className="flex items-center justify-center">
+            <Badge variant="secondary" className="rounded-full">
+              Aciertos: {score}
+            </Badge>
           </div>
         </div>
       )}
