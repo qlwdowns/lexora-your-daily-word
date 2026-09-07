@@ -1,10 +1,14 @@
 import type { Level, QuizQuestion, WordData } from "./types";
+import { getProvider, PROVIDER_INFO, PROVIDER_MODELS, type AiProvider } from "./provider";
 
-/** Tried in order; the first model the key can use wins and is remembered. */
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-let preferredModel: string | null = null;
-const ENDPOINT = (model: string) =>
+/** Remembered per provider: the first model the key can actually use. */
+const preferredModels: Partial<Record<AiProvider, string>> = {};
+const GEMINI_ENDPOINT = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const CHAT_ENDPOINT: Record<Exclude<AiProvider, "gemini">, string> = {
+  groq: "https://api.groq.com/openai/v1/chat/completions",
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+};
 
 export class GeminiError extends Error {
   kind: "missing_key" | "invalid_key" | "quota" | "network" | "invalid_response";
@@ -14,6 +18,7 @@ export class GeminiError extends Error {
     this.name = "GeminiError";
   }
 }
+
 
 const LEVEL_GUIDE: Record<Level, string> = {
   A1: "A1: very basic, high-frequency everyday words a complete beginner needs (family, food, routines, simple verbs and adjectives).",
@@ -65,30 +70,63 @@ definition_es is a natural Spanish translation of definition_en.
 meaning_es, definition_es, example_es and why_useful must be in Spanish; everything else in English.`;
 }
 
-async function requestModel(apiKey: string, model: string, prompt: string): Promise<Response> {
+async function requestModel(
+  provider: AiProvider,
+  apiKey: string,
+  model: string,
+  prompt: string,
+): Promise<Response> {
+  const label = PROVIDER_INFO[provider].label;
   try {
-    return await fetch(ENDPOINT(model), {
+    if (provider === "gemini") {
+      return await fetch(GEMINI_ENDPOINT(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 1, responseMimeType: "application/json" },
+        }),
+      });
+    }
+    return await fetch(CHAT_ENDPOINT[provider], {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 1, responseMimeType: "application/json" },
+        model,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 1,
+        response_format: { type: "json_object" },
       }),
     });
   } catch {
-    throw new GeminiError("network", "No se pudo conectar con Gemini. Revisa tu conexión.");
+    throw new GeminiError("network", `No se pudo conectar con ${label}. Revisa tu conexión.`);
   }
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Gemini returns 503/500 when the model is momentarily overloaded. */
+/** Providers return 429/5xx when the model is momentarily overloaded or rate limited. */
 const isOverloaded = (status: number) => status === 429 || status >= 500;
 
-async function callGemini(apiKey: string, prompt: string): Promise<string> {
-  if (!apiKey) throw new GeminiError("missing_key", "No hay API key de Gemini configurada.");
+async function extractText(provider: AiProvider, res: Response): Promise<string> {
+  if (provider === "gemini") {
+    const json = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    return json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  }
+  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return json.choices?.[0]?.message?.content ?? "";
+}
 
-  const candidates = preferredModel ? [preferredModel, ...MODELS] : MODELS;
+async function callGemini(apiKey: string, prompt: string): Promise<string> {
+  const provider = getProvider();
+  const label = PROVIDER_INFO[provider].label;
+  if (!apiKey) throw new GeminiError("missing_key", `No hay API key de ${label} configurada.`);
+
+  const models = PROVIDER_MODELS[provider];
+  const remembered = preferredModels[provider];
+  const candidates = remembered ? [remembered, ...models.filter((m) => m !== remembered)] : models;
   let res: Response | null = null;
   let used = "";
   let lastStatus = 0;
@@ -96,9 +134,9 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
   for (const model of candidates) {
     let attempt: Response | null = null;
     // Up to 3 tries per model with growing pauses so a temporary overload
-    // (503) does not become a visible error.
+    // does not become a visible error.
     for (let tries = 0; tries < 3; tries += 1) {
-      attempt = await requestModel(apiKey, model, prompt);
+      attempt = await requestModel(provider, apiKey, model, prompt);
       if (!isOverloaded(attempt.status)) break;
       lastStatus = attempt.status;
       if (tries < 2) await wait(900 * (tries + 1));
@@ -113,41 +151,35 @@ async function callGemini(apiKey: string, prompt: string): Promise<string> {
 
   if (!res) {
     if (lastStatus === 429) {
-      throw new GeminiError("quota", "Has alcanzado el límite de cuota de tu API key de Gemini.");
+      throw new GeminiError("quota", `Has alcanzado el límite de tu API key de ${label}.`);
     }
     if (lastStatus >= 500) {
       throw new GeminiError(
         "network",
-        "Los servidores de Gemini están saturados ahora mismo. Inténtalo en unos segundos.",
+        `Los servidores de ${label} están saturados ahora mismo. Inténtalo en unos segundos.`,
       );
     }
     throw new GeminiError(
       "network",
-      "Tu clave no tiene acceso a los modelos de Gemini disponibles. Crea una clave nueva en Google AI Studio.",
+      `Tu clave no tiene acceso a los modelos disponibles de ${label}. Crea una clave nueva en ${PROVIDER_INFO[provider].where}.`,
     );
   }
 
   if (!res.ok) {
     if (res.status === 400 || res.status === 401 || res.status === 403) {
-      throw new GeminiError(
-        "invalid_key",
-        "La API key de Gemini no es válida o no tiene permisos.",
-      );
+      throw new GeminiError("invalid_key", `La API key de ${label} no es válida o no tiene permisos.`);
     }
-    throw new GeminiError("network", `Gemini respondió con un error (${res.status}).`);
+    throw new GeminiError("network", `${label} respondió con un error (${res.status}).`);
   }
 
+  preferredModels[provider] = used;
 
-  preferredModel = used;
-
-  const json = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  const text = await extractText(provider, res);
   if (!text.trim())
-    throw new GeminiError("invalid_response", "Gemini devolvió una respuesta vacía.");
+    throw new GeminiError("invalid_response", `${label} devolvió una respuesta vacía.`);
   return text;
 }
+
 
 function parseJson(raw: string): unknown {
   const cleaned = raw

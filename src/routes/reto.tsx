@@ -140,7 +140,7 @@ function ChallengePage() {
           </Button>
         </div>
       ) : !hasKey ? (
-        <NeedsKeyNotice description="El reto se crea con tu propia clave de Gemini. Añádela en Ajustes para jugar." />
+        <NeedsKeyNotice description="El reto se crea con tu propia clave de IA. Añádela en Ajustes para jugar." />
       ) : words.length < 4 ? (
         <div className="card-surface animate-rise flex flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">

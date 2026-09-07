@@ -94,7 +94,7 @@ export function WordCard({
         setLiveTranslation(es);
       } catch {
         // No escondas el fallo detrás del significado corto: avisa y vuelve al inglés.
-        toast.error("No se pudo traducir la definición. Revisa tu API key de Gemini.");
+        toast.error("No se pudo traducir la definición. Revisa tu API key en Ajustes.");
         setTranslated(false);
       } finally {
         setTranslating(false);

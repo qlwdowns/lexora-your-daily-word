@@ -24,9 +24,17 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLexora } from "@/hooks/useLexora";
 import { GeminiError, testApiKey } from "@/lib/lexora/gemini";
+import {
+  AI_PROVIDERS,
+  PROVIDER_INFO,
+  getProvider,
+  setProvider,
+  type AiProvider,
+} from "@/lib/lexora/provider";
 import { scheduleDailyReminder, cancelDailyReminder } from "@/lib/lexora/notifications";
 import { getLevels, setLevels } from "@/lib/lexora/prefs";
 import { ALL_LEVELS, LEVEL_LABELS, type Level } from "@/lib/lexora/types";
+
 import { isNativePlatform } from "@/lib/lexora/platform";
 import { canPinWidget, pinWidget } from "@/lib/lexora/widget";
 import { cn } from "@/lib/utils";
@@ -37,12 +45,12 @@ export const Route = createFileRoute("/ajustes")({
       { title: "Ajustes — Lexora" },
       {
         name: "description",
-        content: "Configura tu clave de Gemini, los recordatorios diarios y tu cuenta en Lexora.",
+        content: "Elige tu servicio de IA (Gemini, Groq u OpenRouter), los recordatorios diarios y tu cuenta.",
       },
       { property: "og:title", content: "Ajustes — Lexora" },
       {
         property: "og:description",
-        content: "Tu clave de Gemini, tus recordatorios y tu cuenta, solo para ti.",
+        content: "Tu clave de IA, tus recordatorios y tu cuenta, solo para ti.",
       },
     ],
   }),
@@ -55,6 +63,8 @@ function SettingsPage() {
   const { store, session, loading: authLoading, signOut } = useLexora();
   const navigate = useNavigate();
   const [savedKey, setSavedKey] = useState("");
+  const [provider, setProviderState] = useState<AiProvider>("gemini");
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -71,7 +81,9 @@ function SettingsPage() {
 
   useEffect(() => {
     setLevelsState(getLevels());
+    setProviderState(getProvider());
   }, []);
+
 
   const toggleLevel = (level: Level) => {
     const next = levels.includes(level) ? levels.filter((l) => l !== level) : [...levels, level];
@@ -257,9 +269,40 @@ function SettingsPage() {
               )}
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Lexora usa tu propia clave de Gemini, solo para tu cuenta. Consigue una gratis en
-              Google AI Studio y pégala aquí.
+              Elige el servicio de inteligencia artificial que quieras y pega su clave. Solo se usa
+              en tu cuenta.
             </p>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              {AI_PROVIDERS.map((p) => {
+                const active = provider === p;
+                return (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setProviderState(p);
+                      setProvider(p);
+                      toast.success(`Servicio elegido: ${PROVIDER_INFO[p].label}.`);
+                    }}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-xl border px-4 py-3 text-left transition-all",
+                      active
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-primary/40 hover:bg-secondary/50",
+                    )}
+                  >
+                    <span className="font-display flex items-center justify-between gap-2 text-sm font-bold">
+                      {PROVIDER_INFO[p].label}
+                      {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {PROVIDER_INFO[p].hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {savedKey && (
               <p className="mt-3 rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
@@ -268,19 +311,25 @@ function SettingsPage() {
             )}
 
             <div className="mt-4 space-y-2">
-              <Label htmlFor="gemini-key" className="text-xs">
-                {savedKey ? "Reemplazar la clave" : "API key de Gemini"}
+              <Label htmlFor="ai-key" className="text-xs">
+                {savedKey
+                  ? "Reemplazar la clave"
+                  : `API key de ${PROVIDER_INFO[provider].label}`}
               </Label>
               <Input
-                id="gemini-key"
+                id="ai-key"
                 type="password"
                 autoComplete="off"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="AIza..."
+                placeholder={PROVIDER_INFO[provider].placeholder}
                 className="rounded-xl font-mono"
               />
+              <p className="text-xs text-muted-foreground">
+                Consíguela en {PROVIDER_INFO[provider].where}.
+              </p>
             </div>
+
 
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
@@ -463,7 +512,7 @@ function SettingsPage() {
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Estás usando Lexora sin cuenta. Regístrate con tu Gmail y una contraseña y tu
-                  progreso se guardará en la nube (tu clave de Gemini nunca se copia).
+                  progreso se guardará en la nube (tu clave de IA nunca se copia).
                 </p>
                 <Button asChild className="mt-3 rounded-xl">
                   <Link to="/auth">Crear cuenta o entrar</Link>
