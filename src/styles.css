@@ -280,6 +280,47 @@
   }
 }
 
+@keyframes streak-shine {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(120%) skewX(-20deg);
+  }
+}
+
+@keyframes streak-flame {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.15) rotate(3deg);
+  }
+}
+
+.streak-shine {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.35) 50%,
+    transparent 100%
+  );
+  animation: streak-shine 2.4s ease-in-out infinite;
+}
+
+.streak-flame {
+  animation: streak-flame 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px oklch(0.7 0.14 60 / 0.7));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-shine,
+  .streak-flame {
+    animation: none;
+  }
+}
+
 /* Performance: keep interactions snappy and honor reduced-motion preferences. */
 * {
   -webkit-tap-highlight-color: transparent;
