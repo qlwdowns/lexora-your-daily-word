@@ -19,24 +19,34 @@ export function StreakPill({
   const milestone = nextMilestone(streak);
   const inactive = !activeToday;
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-end gap-1.5">
       <div className="flex items-center gap-2">
         <div
           className={cn(
-            "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-all",
+            "relative flex items-center gap-2 overflow-hidden rounded-full border px-4 py-2 text-base font-bold transition-all",
             inactive ? "border-border bg-muted text-muted-foreground" : cn(tier.pill, tier.glow),
           )}
         >
-          <Flame className={cn("h-4 w-4", !inactive && streak >= 50 && "animate-pulse")} />
-          {streak} {streak === 1 ? "día" : "días"}
-          <span className="ml-1 text-[10px] font-bold tracking-wide uppercase opacity-80">
+          {!inactive && <span className="streak-shine pointer-events-none absolute inset-0" />}
+          <Flame
+            className={cn(
+              "h-5 w-5 shrink-0",
+              inactive && "opacity-60",
+              !inactive && streak >= 50 && "streak-flame",
+            )}
+          />
+          <span className="relative z-10">{streak}</span>
+          <span className="relative z-10 text-xs font-semibold opacity-90">
+            {streak === 1 ? "día" : "días"}
+          </span>
+          <span className="relative z-10 ml-1 text-[10px] font-extrabold tracking-wide uppercase opacity-85">
             {inactive ? "en pausa" : tier.label}
           </span>
         </div>
         {action}
       </div>
       {milestone && (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[11px] font-medium text-muted-foreground">
           {milestone - streak} para el nivel de {milestone} días
         </span>
       )}
