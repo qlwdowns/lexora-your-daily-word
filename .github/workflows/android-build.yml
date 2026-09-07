@@ -57,9 +57,6 @@ jobs:
           fi
           ls -la dist/client | head -20
 
-
-
-
       - name: Add Android platform
         run: npx cap add android || echo "android platform already present"
 
