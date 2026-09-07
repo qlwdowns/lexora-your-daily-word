@@ -168,6 +168,8 @@
     oklch(0.245 0.032 240) 0%,
     oklch(0.215 0.03 242) 100%
   );
+
+  --shadow-streak: 0 0 0 2px oklch(0.78 0.14 78 / 0.55), 0 12px 40px -6px oklch(0.78 0.14 78 / 0.5);
 }
 
 @layer base {
