@@ -164,7 +164,11 @@ function HomePage() {
     try {
       const generated = await generateDailyWord(key, exclusions, getLevels());
       generatedDayRef.current = day;
-      await store.saveDailyWord(day, generated);
+      try {
+        await store.saveDailyWord(day, generated);
+      } catch {
+        // Mantener la palabra visible aunque el guardado falle; no regenerar.
+      }
       setWord(generated);
       void publishWidgetWord(generated);
     } finally {
