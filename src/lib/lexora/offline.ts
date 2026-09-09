@@ -176,14 +176,21 @@ export function withOffline(cloud: LexoraStore, mirror: LexoraStore, userId: str
       await mirror.clearApiKey();
       await cloud.clearApiKey();
     },
-    getDailyWord: (day) =>
-      read(
-        () => cloud.getDailyWord(day),
-        (value) => {
-          if (value) void mirror.saveDailyWord(day, value);
-        },
-        () => mirror.getDailyWord(day),
-      ),
+    getDailyWord: async (day) => {
+      if (!isOnline()) return mirror.getDailyWord(day);
+      try {
+        const value = await cloud.getDailyWord(day);
+        if (value) {
+          void mirror.saveDailyWord(day, value);
+          return value;
+        }
+        // La nube no tiene la palabra del día (p. ej. el guardado quedó en
+        // cola): confía en la copia del dispositivo en vez de regenerar.
+        return await mirror.getDailyWord(day);
+      } catch {
+        return mirror.getDailyWord(day);
+      }
+    },
     saveDailyWord: (day, word) =>
       write(() => mirror.saveDailyWord(day, word), { op: "saveDailyWord", day, word }),
     listUsedWords: async () => {

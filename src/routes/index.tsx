@@ -102,7 +102,12 @@ function HomePage() {
         const exclusions = [...list.map((w) => w.word), ...used];
         const generated = await generateDailyWord(key, exclusions, getLevels());
         generatedDayRef.current = day;
-        await store.saveDailyWord(day, generated);
+        try {
+          await store.saveDailyWord(day, generated);
+        } catch {
+          // Si el guardado falla, la palabra igual queda visible hoy; se
+          // reintentará guardar y no se generará otra durante este día.
+        }
         setWord(generated);
         void publishWidgetWord(generated);
       } finally {
@@ -159,7 +164,11 @@ function HomePage() {
     try {
       const generated = await generateDailyWord(key, exclusions, getLevels());
       generatedDayRef.current = day;
-      await store.saveDailyWord(day, generated);
+      try {
+        await store.saveDailyWord(day, generated);
+      } catch {
+        // Mantener la palabra visible aunque el guardado falle; no regenerar.
+      }
       setWord(generated);
       void publishWidgetWord(generated);
     } finally {
